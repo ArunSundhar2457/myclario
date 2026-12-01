@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import lhanaAvatar from "@/assets/lhana-avatar.png";
@@ -86,6 +86,7 @@ function WaveBadge({ className }: { className?: string }) {
 }
 
 export function LhanaLauncher({ label }: { label: string }) {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [greeting, next] = useCycle(LAUNCHER_GREETINGS);
   const [bubble, setBubble] = useState(false);
   const [engaged, setEngaged] = useState(false);
@@ -128,7 +129,12 @@ export function LhanaLauncher({ label }: { label: string }) {
         show(4000);
       }}
       onBlur={() => setEngaged(false)}
-      className="group fixed bottom-24 right-4 z-30 flex items-center gap-2 transition-[z-index] hover:z-50 focus-visible:z-50 md:bottom-16 md:right-8"
+      className={cn(
+        "group fixed z-30 flex items-center gap-2 transition-[z-index] hover:z-50 focus-visible:z-50",
+        pathname === "/transactions"
+          ? "bottom-40 right-4 md:bottom-24 md:right-8"
+          : "bottom-24 right-4 md:bottom-16 md:right-8",
+      )}
     >
       {bubble && (
         <span

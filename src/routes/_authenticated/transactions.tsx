@@ -92,24 +92,29 @@ function TransactionsPage() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<TxRow | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const monthRange = monthDayRange(selectedMonth);
 
   // Global month dropdown drives the From/To range, until the user edits it manually.
   const syncedMonthRef = useRef<string | null>(null);
   const manualRangeRef = useRef(false);
+  const monthChanged = syncedMonthRef.current !== selectedMonth;
+  const dateRange =
+    monthChanged || !manualRangeRef.current
+      ? { from: monthRange.start, to: monthRange.end }
+      : { from: search.from, to: search.to };
   useEffect(() => {
     if (syncedMonthRef.current === selectedMonth) return;
     syncedMonthRef.current = selectedMonth;
     manualRangeRef.current = false;
-    const { start, end } = monthDayRange(selectedMonth);
-    navigate({ search: { ...search, from: start, to: end, page: 1 } });
-  }, [selectedMonth, navigate, search]);
+    navigate({ search: { ...search, from: monthRange.start, to: monthRange.end, page: 1 } });
+  }, [selectedMonth, navigate, search, monthRange.start, monthRange.end]);
 
   const filters = {
     kind: search.kind,
     page: search.page,
     pageSize: PAGE_SIZE,
-    from: search.from,
-    to: search.to,
+    from: dateRange.from,
+    to: dateRange.to,
     category: search.category,
     search: search.q,
   };
@@ -146,7 +151,9 @@ function TransactionsPage() {
         kind={search.kind}
         open={filtersOpen}
         onToggle={() => setFiltersOpen((v) => !v)}
-        search={search}
+        search={{ ...search, ...dateRange }}
+        defaultFrom={monthRange.start}
+        defaultTo={monthRange.end}
         onChange={(patch) => {
           if ("from" in patch || "to" in patch) manualRangeRef.current = true;
           navigate({ search: { ...search, ...patch, page: 1 } });
@@ -252,17 +259,24 @@ function FilterBar({
   open,
   onToggle,
   search,
+  defaultFrom,
+  defaultTo,
   onChange,
 }: {
   kind: Kind;
   open: boolean;
   onToggle: () => void;
   search: { from?: string; to?: string; category?: string; q?: string };
+  defaultFrom: string;
+  defaultTo: string;
   onChange: (patch: Partial<{ from?: string; to?: string; category?: string; q?: string }>) => void;
 }) {
   const cats = kind === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
   const active =
-    !!search.from || !!search.to || (search.category && search.category !== "all") || !!search.q;
+    search.from !== defaultFrom ||
+    search.to !== defaultTo ||
+    (search.category && search.category !== "all") ||
+    !!search.q;
 
   return (
     <div className="rounded-3xl border border-border bg-card p-3 shadow-card">
@@ -281,7 +295,12 @@ function FilterBar({
             variant="ghost"
             size="sm"
             onClick={() =>
-              onChange({ from: undefined, to: undefined, category: undefined, q: undefined })
+              onChange({
+                from: defaultFrom,
+                to: defaultTo,
+                category: undefined,
+                q: undefined,
+              })
             }
           >
             <X className="mr-1 h-3 w-3" /> Clear
