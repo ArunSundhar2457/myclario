@@ -25,6 +25,7 @@ export type Database = {
           usage_date: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           feature: string
@@ -57,6 +58,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string
@@ -84,16 +86,17 @@ export type Database = {
           fetched_at: string
           id: string
           rate_date: string
-          rates: Json
+          rates: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           base_currency?: string
           created_at?: string
           fetched_at?: string
           id?: string
           rate_date: string
-          rates: Json
+          rates: NonNullable<Json>
           updated_at?: string
         }
         Update: {
@@ -102,7 +105,7 @@ export type Database = {
           fetched_at?: string
           id?: string
           rate_date?: string
-          rates?: Json
+          rates?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: []
@@ -120,6 +123,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           category: string
@@ -159,6 +163,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           category: string
@@ -195,6 +200,7 @@ export type Database = {
           language: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           consent_at?: string | null
           created_at?: string
@@ -228,6 +234,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           due_date?: string | null
