@@ -1,9 +1,10 @@
 # Landing scroll synchronization
 
 # Transactions usability
-- [ ] Keep the Add Transaction button clear of Lhana.
-- [ ] Default transaction dates to the selected month, including after clearing filters.
-- [ ] Verify the selected-month date range and app checks.
+- [x] Keep the Add Transaction button clear of Lhana.
+- [x] Default transaction dates to the selected month, including after clearing filters.
+- [x] Verify the selected-month date range, tests, lint, and preview build.
+- [ ] Verify the signed-in Transactions screen (blocked by user-managed Supabase auth; no test session is available).
 
 - [x] Make Highlights fit typical desktop heights so its scroll hold stays active.
 - [x] Apply equal spacing between all landing story sections and verify scroll/reduced-motion behavior.
