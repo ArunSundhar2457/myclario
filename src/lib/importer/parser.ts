@@ -1,0 +1,454 @@
+import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/lib/categories";
+
+export type ImportedKind = "expense" | "income";
+
+export interface ParsedStatementRow {
+  id: string;
+  occurredOn: string;
+  description: string;
+  amount: number | null;
+  kind: ImportedKind;
+  category: string;
+  selected: boolean;
+}
+
+export interface StatementParseResult {
+  rows: ParsedStatementRow[];
+  skippedRows: number;
+}
+
+type Column = "date" | "description" | "debit" | "credit" | "amount" | "kind" | "category";
+
+const HEADER_ALIASES: Record<Column, string[]> = {
+  date: [
+    "date",
+    "transaction date",
+    "trans date",
+    "txn date",
+    "value date",
+    "booking date",
+    "posting date",
+    "datum",
+    "buchungsdatum",
+    "fecha",
+    "fecha operacion",
+    "date operation",
+    "date de valeur",
+    "date operation",
+  ],
+  description: [
+    "description",
+    "narration",
+    "particulars",
+    "remarks",
+    "details",
+    "memo",
+    "payee",
+    "merchant",
+    "verwendungszweck",
+    "buchungstext",
+    "libelle",
+    "concepto",
+    "descripcion",
+  ],
+  debit: ["debit", "withdrawal", "paid out", "money out", "expense", "ausgabe", "debit amount", "debitbetrag", "debit amount"],
+  credit: ["credit", "deposit", "paid in", "money in", "income", "einnahme", "credit amount", "creditbetrag"],
+  amount: ["amount", "transaction amount", "value", "betrag", "importe", "montant", "net amount"],
+  kind: ["type", "transaction type", "dr cr", "debit credit", "direction"],
+  category: ["category", "kategorie", "categoria", "categorie"],
+};
+
+const INCOME_WORDS = new Set([
+  "income",
+  "credit",
+  "cr",
+  "deposit",
+  "paid in",
+  "money in",
+  "salary",
+  "einnahme",
+  "einnahmen",
+  "ingreso",
+  "ingresos",
+  "revenu",
+  "recette",
+]);
+
+const EXPENSE_WORDS = new Set([
+  "expense",
+  "debit",
+  "dr",
+  "withdrawal",
+  "paid out",
+  "money out",
+  "purchase",
+  "ausgabe",
+  "ausgaben",
+  "gasto",
+  "gastos",
+  "depense",
+  "depenses",
+]);
+
+const MONTH_NAMES: Record<string, number> = {
+  jan: 1,
+  january: 1,
+  januar: 1,
+  enero: 1,
+  janvier: 1,
+  feb: 2,
+  february: 2,
+  februar: 2,
+  febrero: 2,
+  fevrier: 2,
+  mar: 3,
+  march: 3,
+  marz: 3,
+  marzo: 3,
+  mars: 3,
+  apr: 4,
+  april: 4,
+  abril: 4,
+  avr: 4,
+  mai: 5,
+  may: 5,
+  mayo: 5,
+  jun: 6,
+  june: 6,
+  juni: 6,
+  junio: 6,
+  juin: 6,
+  jul: 7,
+  july: 7,
+  juli: 7,
+  julio: 7,
+  juil: 7,
+  aug: 8,
+  august: 8,
+  augusto: 8,
+  agosto: 8,
+  aout: 8,
+  sep: 9,
+  sept: 9,
+  september: 9,
+  septiembre: 9,
+  oct: 10,
+  october: 10,
+  oktober: 10,
+  octubre: 10,
+  octobre: 10,
+  nov: 11,
+  november: 11,
+  noviembre: 11,
+  novembre: 11,
+  dec: 12,
+  december: 12,
+  dezember: 12,
+  diciembre: 12,
+  decembre: 12,
+};
+
+function normalize(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function parseDelimitedRows(input: string, delimiter: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let quoted = false;
+  const text = input.replace(/^\uFEFF/, "");
+
+  for (let index = 0; index < text.length; index += 1) {
+    const character = text[index];
+    if (character === '"') {
+      if (quoted && text[index + 1] === '"') {
+        cell += '"';
+        index += 1;
+      } else {
+        quoted = !quoted;
+      }
+    } else if (!quoted && character === delimiter) {
+      row.push(cell.trim());
+      cell = "";
+    } else if (!quoted && (character === "\n" || character === "\r")) {
+      if (character === "\r" && text[index + 1] === "\n") index += 1;
+      row.push(cell.trim());
+      if (row.some((entry) => entry.length > 0)) rows.push(row);
+      row = [];
+      cell = "";
+    } else {
+      cell += character;
+    }
+  }
+
+  row.push(cell.trim());
+  if (row.some((entry) => entry.length > 0)) rows.push(row);
+  return rows;
+}
+
+function chooseDelimiter(input: string): string {
+  const candidates = [",", ";", "\t", "|"];
+  const sample = input.replace(/^\uFEFF/, "").split(/\r?\n/).slice(0, 12).join("\n");
+  let best = ",";
+  let bestScore = -1;
+
+  for (const delimiter of candidates) {
+    const rows = parseDelimitedRows(sample, delimiter).slice(0, 8);
+    if (rows.length === 0) continue;
+    const widths = rows.map((candidate) => candidate.length);
+    const width = Math.max(...widths);
+    const consistency = widths.filter((count) => count === width).length;
+    const score = width > 1 ? width * consistency : 0;
+    if (score > bestScore) {
+      best = delimiter;
+      bestScore = score;
+    }
+  }
+
+  return best;
+}
+
+function detectHeader(rows: string[][]): { index: number; columns: Partial<Record<Column, number>> } {
+  for (let index = 0; index < Math.min(rows.length, 20); index += 1) {
+    const columns: Partial<Record<Column, number>> = {};
+    for (const column of Object.keys(HEADER_ALIASES) as Column[]) {
+      const aliases = HEADER_ALIASES[column];
+      const columnIndex = rows[index]?.findIndex((cell) => {
+        const value = normalize(cell);
+        return aliases.some((alias) => value === alias || value.includes(alias));
+      });
+      if (columnIndex !== undefined && columnIndex >= 0) columns[column] = columnIndex;
+    }
+
+    const hasMoney = columns.amount !== undefined || columns.debit !== undefined || columns.credit !== undefined;
+    if (columns.date !== undefined && hasMoney) return { index, columns };
+  }
+
+  throw new Error("import.errorHeaders");
+}
+
+function validDate(year: number, month: number, day: number): string {
+  if (year < 1900 || year > 2200 || month < 1 || month > 12 || day < 1 || day > 31) return "";
+  const candidate = new Date(Date.UTC(year, month - 1, day));
+  if (
+    candidate.getUTCFullYear() !== year ||
+    candidate.getUTCMonth() !== month - 1 ||
+    candidate.getUTCDate() !== day
+  ) {
+    return "";
+  }
+  return `${year.toString().padStart(4, "0")}-${month.toString().padStart(2, "0")}-${day.toString().padStart(2, "0")}`;
+}
+
+export function parseStatementDate(value: string): string {
+  const clean = value.trim();
+  if (!clean) return "";
+
+  const serial = Number(clean);
+  if (/^\d{5}(?:\.0+)?$/.test(clean) && serial >= 20000 && serial <= 100000) {
+    const date = new Date(Date.UTC(1899, 11, 30) + Math.trunc(serial) * 86_400_000);
+    return validDate(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
+  }
+
+  const iso = clean.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+  if (iso) return validDate(Number(iso[1]), Number(iso[2]), Number(iso[3]));
+
+  const numeric = clean.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/);
+  if (numeric) {
+    const first = Number(numeric[1]);
+    const second = Number(numeric[2]);
+    const year = Number(numeric[3].length === 2 ? `20${numeric[3]}` : numeric[3]);
+    const day = first > 12 ? first : second > 12 ? second : first;
+    const month = first > 12 ? second : second > 12 ? first : second;
+    return validDate(year, month, day);
+  }
+
+  const monthText = normalize(clean).match(/^(\d{1,2}) ([a-z]+) (\d{2,4})$/);
+  const dayText = normalize(clean).match(/^([a-z]+) (\d{1,2}) (\d{2,4})$/);
+  const match = monthText ?? dayText;
+  if (match) {
+    const monthIndex = monthText ? 2 : 1;
+    const month = MONTH_NAMES[match[monthIndex] ?? ""];
+    const day = Number(match[monthText ? 1 : 2]);
+    const yearRaw = match[monthText ? 3 : 3] ?? "";
+    const year = Number(yearRaw.length === 2 ? `20${yearRaw}` : yearRaw);
+    return month ? validDate(year, month, day) : "";
+  }
+
+  return "";
+}
+
+export function parseStatementAmount(value: string): number | null {
+  let clean = value.trim().replace(/[\s\u00a0\u202f]/g, "");
+  if (!clean) return null;
+
+  const negativeByParentheses = /^\(.*\)$/.test(clean);
+  clean = clean.replace(/[()]/g, "").replace(/[^\d,.'+\-]/g, "");
+  if (!/\d/.test(clean)) return null;
+
+  const lastComma = clean.lastIndexOf(",");
+  const lastDot = clean.lastIndexOf(".");
+  if (lastComma >= 0 && lastDot >= 0) {
+    const decimalSeparator = lastComma > lastDot ? "," : ".";
+    const groupSeparator = decimalSeparator === "," ? "." : ",";
+    clean = clean.split(groupSeparator).join("").replace(decimalSeparator, ".");
+  } else {
+    const separator = lastComma >= 0 ? "," : lastDot >= 0 ? "." : "";
+    if (separator) {
+      const occurrences = clean.split(separator).length - 1;
+      const decimals = clean.length - clean.lastIndexOf(separator) - 1;
+      const isGrouping = occurrences > 1 || decimals === 3;
+      clean = isGrouping ? clean.split(separator).join("") : clean.replace(separator, ".");
+    }
+  }
+
+  const amount = Number(clean);
+  if (!Number.isFinite(amount)) return null;
+  return negativeByParentheses ? -Math.abs(amount) : amount;
+}
+
+function readCell(row: string[], index: number | undefined): string {
+  return index === undefined ? "" : (row[index] ?? "").trim();
+}
+
+function parseKind(value: string, signedAmount: number | null): ImportedKind {
+  const normalized = normalize(value);
+  if (INCOME_WORDS.has(normalized)) return "income";
+  if (EXPENSE_WORDS.has(normalized)) return "expense";
+  return signedAmount !== null && signedAmount < 0 ? "expense" : "expense";
+}
+
+function validCategory(value: string, kind: ImportedKind): string {
+  const categories: readonly string[] = kind === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const normalized = normalize(value);
+  return categories.find((category) => normalize(category) === normalized) ?? "Other";
+}
+
+export function parseStatementCsv(input: string): StatementParseResult {
+  const rows = parseDelimitedRows(input, chooseDelimiter(input));
+  if (rows.length === 0) throw new Error("import.errorEmpty");
+  const { index: headerIndex, columns } = detectHeader(rows);
+
+  if (columns.description === undefined) {
+    const used = new Set(Object.values(columns));
+    const inferredDescription = rows[headerIndex]?.findIndex((_, columnIndex) => !used.has(columnIndex));
+    if (inferredDescription !== undefined && inferredDescription >= 0) {
+      columns.description = inferredDescription;
+    }
+  }
+
+  const dataRows = rows.slice(headerIndex + 1);
+  if (dataRows.length > 2000) throw new Error("import.errorTooManyRows");
+  let skippedRows = 0;
+  const parsedRows: ParsedStatementRow[] = [];
+
+  dataRows.forEach((row, rowIndex) => {
+    if (!row.some((cell) => cell.trim())) return;
+    const occurredOn = parseStatementDate(readCell(row, columns.date));
+    const description = readCell(row, columns.description).slice(0, 500);
+    const rawKind = readCell(row, columns.kind);
+    const rawCategory = readCell(row, columns.category);
+    const debit = parseStatementAmount(readCell(row, columns.debit));
+    const credit = parseStatementAmount(readCell(row, columns.credit));
+    const signedAmount = parseStatementAmount(readCell(row, columns.amount));
+
+    let kind = parseKind(rawKind, signedAmount);
+    let amount: number | null = null;
+    if (columns.debit !== undefined || columns.credit !== undefined) {
+      if (credit !== null && Math.abs(credit) > 0) {
+        amount = Math.abs(credit);
+        kind = "income";
+      } else if (debit !== null && Math.abs(debit) > 0) {
+        amount = Math.abs(debit);
+        kind = "expense";
+      }
+    } else if (signedAmount !== null) {
+      amount = Math.abs(signedAmount);
+    }
+
+    if (!occurredOn && amount === null) {
+      skippedRows += 1;
+      return;
+    }
+
+    parsedRows.push({
+      id: `row-${headerIndex + rowIndex + 2}`,
+      occurredOn,
+      description,
+      amount,
+      kind,
+      category: validCategory(rawCategory, kind),
+      selected: Boolean(occurredOn && amount !== null && amount > 0),
+    });
+  });
+
+  if (parsedRows.length === 0) throw new Error("import.errorNoRows");
+  return { rows: parsedRows, skippedRows };
+}
+
+interface PdfLinePart {
+  x: number;
+  text: string;
+}
+
+function isPdfTextItem(value: unknown): value is { str: string; transform: number[] } {
+  if (!value || typeof value !== "object") return false;
+  const item = value as { str?: unknown; transform?: unknown };
+  return typeof item.str === "string" && Array.isArray(item.transform);
+}
+
+async function extractPdfText(file: File): Promise<string> {
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const workerModule = await import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url");
+  pdfjs.GlobalWorkerOptions.workerSrc = workerModule.default;
+  const document = await pdfjs.getDocument({
+    data: new Uint8Array(await file.arrayBuffer()),
+    isEvalSupported: false,
+    useWasm: false,
+    verbosity: 0,
+  }).promise;
+  const output: string[] = [];
+
+  for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
+    const page = await document.getPage(pageNumber);
+    const content = await page.getTextContent();
+    const lines: { y: number; parts: PdfLinePart[] }[] = [];
+
+    for (const item of content.items) {
+      if (!isPdfTextItem(item) || !item.str.trim()) continue;
+      const x = item.transform[4] ?? 0;
+      const y = item.transform[5] ?? 0;
+      let line = lines.find((candidate) => Math.abs(candidate.y - y) < 3);
+      if (!line) {
+        line = { y, parts: [] };
+        lines.push(line);
+      }
+      line.parts.push({ x, text: item.str.trim() });
+    }
+
+    lines.sort((first, second) => second.y - first.y);
+    output.push(
+      ...lines.map((line) =>
+        line.parts
+          .sort((first, second) => first.x - second.x)
+          .map((part) => part.text)
+          .join("\t"),
+      ),
+    );
+  }
+
+  await document.destroy();
+  return output.join("\n");
+}
+
+export async function parseStatementFile(file: File): Promise<StatementParseResult> {
+  const extension = file.name.split(".").pop()?.toLowerCase();
+  const content = extension === "pdf" ? await extractPdfText(file) : await file.text();
+  return parseStatementCsv(content);
+}
