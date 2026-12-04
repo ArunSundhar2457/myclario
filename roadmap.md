@@ -1,5 +1,11 @@
 # Landing scroll synchronization
 
+# Universal statement importer
+- [ ] Add private in-browser CSV and digital-PDF statement parsing.
+- [ ] Add transaction review, editable fields, and a 500-row batch limit.
+- [ ] Save reviewed entries through the authenticated transaction service.
+- [ ] Verify parser tests, lint, typecheck, and build; verify signed-in import when auth is available.
+
 # Transactions usability
 - [x] Keep the Add Transaction button clear of Lhana.
 - [x] Default transaction dates to the selected month, including after clearing filters.

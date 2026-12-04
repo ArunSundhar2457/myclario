@@ -91,6 +91,60 @@ export const createTransaction = createServerFn({ method: "POST" })
     return { ...row, amount: Number(row.amount) };
   });
 
+const bulkCreateSchema = z.object({
+  transactions: z
+    .array(
+      z.object({
+        kind: kindSchema,
+        amount: z.number().positive(),
+        category: z.string().min(1),
+        description: z.string().max(500).nullable(),
+        occurred_on: dateString,
+      }),
+    )
+    .min(1)
+    .max(500),
+});
+
+export const bulkCreateTransactions = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => {
+    const parsed = bulkCreateSchema.parse(input);
+    for (const transaction of parsed.transactions) {
+      const allowed = transaction.kind === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+      if (!(allowed as readonly string[]).includes(transaction.category)) {
+        throw new Error("Invalid category");
+      }
+    }
+    return parsed;
+  })
+  .handler(async ({ data, context }) => {
+    let imported = 0;
+    for (const kind of ["expense", "income"] as const) {
+      const table = tableFor(kind);
+      const rows = data.transactions
+        .filter((transaction) => transaction.kind === kind)
+        .map((transaction) => ({
+          user_id: context.userId,
+          amount: transaction.amount,
+          category: transaction.category,
+          description: transaction.description,
+          occurred_on: transaction.occurred_on,
+          is_recurring: false,
+          recurrence: null,
+        }));
+
+      for (let start = 0; start < rows.length; start += 50) {
+        const batch = rows.slice(start, start + 50);
+        const { error } = await context.supabase.from(table).insert(batch);
+        if (error) throw error;
+        imported += batch.length;
+      }
+    }
+
+    return { imported };
+  });
+
 const updateSchema = z.object({
   kind: kindSchema,
   id: z.string().uuid(),
