@@ -83,11 +83,15 @@ export const de: Record<string, string> = {
   "import.errorFileType": "Wähle einen CSV-, TSV-, Text- oder PDF-Kontoauszug.",
   "import.errorFileSize": "Die Datei ist zu groß. Wähle eine Datei unter 15 MB.",
   "import.errorEmpty": "Diese Datei scheint leer zu sein.",
-  "import.errorHeaders": "Spalten für Datum und Betrag wurden nicht gefunden. Verwende beschriftete Spalten.",
-  "import.errorTooManyRows": "Die Datei enthält mehr als 2.000 Zeilen. Teile sie auf und versuche es erneut.",
+  "import.errorHeaders":
+    "Spalten für Datum und Betrag wurden nicht gefunden. Verwende beschriftete Spalten.",
+  "import.errorTooManyRows":
+    "Die Datei enthält mehr als 2.000 Zeilen. Teile sie auf und versuche es erneut.",
   "import.errorNoRows": "Unter den Spaltenüberschriften wurden keine Transaktionen gefunden.",
-  "import.errorCouldNotRead": "Die Datei konnte nicht gelesen werden. Exportiere den Kontoauszug erneut.",
-  "import.pdfScanHint": "Gescannte PDFs werden noch nicht unterstützt. Exportiere CSV oder verwende ein textbasiertes PDF.",
+  "import.errorCouldNotRead":
+    "Die Datei konnte nicht gelesen werden. Exportiere den Kontoauszug erneut.",
+  "import.pdfScanHint":
+    "Gescannte PDFs werden noch nicht unterstützt. Exportiere CSV oder verwende ein textbasiertes PDF.",
   "import.tryAnother": "Andere Datei auswählen",
   "import.dropTitle": "Kontoauszug hier ablegen",
   "import.dropHint": "CSV, TSV oder textbasiertes PDF",

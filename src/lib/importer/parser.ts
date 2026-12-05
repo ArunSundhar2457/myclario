@@ -51,8 +51,27 @@ const HEADER_ALIASES: Record<Column, string[]> = {
     "concepto",
     "descripcion",
   ],
-  debit: ["debit", "withdrawal", "paid out", "money out", "expense", "ausgabe", "debit amount", "debitbetrag", "debit amount"],
-  credit: ["credit", "deposit", "paid in", "money in", "income", "einnahme", "credit amount", "creditbetrag"],
+  debit: [
+    "debit",
+    "withdrawal",
+    "paid out",
+    "money out",
+    "expense",
+    "ausgabe",
+    "debit amount",
+    "debitbetrag",
+    "debit amount",
+  ],
+  credit: [
+    "credit",
+    "deposit",
+    "paid in",
+    "money in",
+    "income",
+    "einnahme",
+    "credit amount",
+    "creditbetrag",
+  ],
   amount: ["amount", "transaction amount", "value", "betrag", "importe", "montant", "net amount"],
   kind: ["type", "transaction type", "dr cr", "debit credit", "direction"],
   category: ["category", "kategorie", "categoria", "categorie"],
@@ -194,7 +213,11 @@ function parseDelimitedRows(input: string, delimiter: string): string[][] {
 
 function chooseDelimiter(input: string): string {
   const candidates = [",", ";", "\t", "|"];
-  const sample = input.replace(/^\uFEFF/, "").split(/\r?\n/).slice(0, 12).join("\n");
+  const sample = input
+    .replace(/^\uFEFF/, "")
+    .split(/\r?\n/)
+    .slice(0, 12)
+    .join("\n");
   let best = ",";
   let bestScore = -1;
 
@@ -214,7 +237,10 @@ function chooseDelimiter(input: string): string {
   return best;
 }
 
-function detectHeader(rows: string[][]): { index: number; columns: Partial<Record<Column, number>> } {
+function detectHeader(rows: string[][]): {
+  index: number;
+  columns: Partial<Record<Column, number>>;
+} {
   for (let index = 0; index < Math.min(rows.length, 20); index += 1) {
     const columns: Partial<Record<Column, number>> = {};
     for (const column of Object.keys(HEADER_ALIASES) as Column[]) {
@@ -226,7 +252,8 @@ function detectHeader(rows: string[][]): { index: number; columns: Partial<Recor
       if (columnIndex !== undefined && columnIndex >= 0) columns[column] = columnIndex;
     }
 
-    const hasMoney = columns.amount !== undefined || columns.debit !== undefined || columns.credit !== undefined;
+    const hasMoney =
+      columns.amount !== undefined || columns.debit !== undefined || columns.credit !== undefined;
     if (columns.date !== undefined && hasMoney) return { index, columns };
   }
 
@@ -289,7 +316,7 @@ export function parseStatementAmount(value: string): number | null {
   if (!clean) return null;
 
   const negativeByParentheses = /^\(.*\)$/.test(clean);
-  clean = clean.replace(/[()]/g, "").replace(/[^\d,.'+\-]/g, "");
+  clean = clean.replace(/[()']/g, "").replace(/[^\d,.'+-]/g, "");
   if (!/\d/.test(clean)) return null;
 
   const lastComma = clean.lastIndexOf(",");
@@ -337,7 +364,9 @@ export function parseStatementCsv(input: string): StatementParseResult {
 
   if (columns.description === undefined) {
     const used = new Set(Object.values(columns));
-    const inferredDescription = rows[headerIndex]?.findIndex((_, columnIndex) => !used.has(columnIndex));
+    const inferredDescription = rows[headerIndex]?.findIndex(
+      (_, columnIndex) => !used.has(columnIndex),
+    );
     if (inferredDescription !== undefined && inferredDescription >= 0) {
       columns.description = inferredDescription;
     }
@@ -407,43 +436,45 @@ async function extractPdfText(file: File): Promise<string> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const workerModule = await import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url");
   pdfjs.GlobalWorkerOptions.workerSrc = workerModule.default;
-  const document = await pdfjs.getDocument({
+  const loadingTask = pdfjs.getDocument({
     data: new Uint8Array(await file.arrayBuffer()),
-    isEvalSupported: false,
     useWasm: false,
     verbosity: 0,
-  }).promise;
+  });
   const output: string[] = [];
+  try {
+    const document = await loadingTask.promise;
+    for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
+      const page = await document.getPage(pageNumber);
+      const content = await page.getTextContent();
+      const lines: { y: number; parts: PdfLinePart[] }[] = [];
 
-  for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
-    const page = await document.getPage(pageNumber);
-    const content = await page.getTextContent();
-    const lines: { y: number; parts: PdfLinePart[] }[] = [];
-
-    for (const item of content.items) {
-      if (!isPdfTextItem(item) || !item.str.trim()) continue;
-      const x = item.transform[4] ?? 0;
-      const y = item.transform[5] ?? 0;
-      let line = lines.find((candidate) => Math.abs(candidate.y - y) < 3);
-      if (!line) {
-        line = { y, parts: [] };
-        lines.push(line);
+      for (const item of content.items) {
+        if (!isPdfTextItem(item) || !item.str.trim()) continue;
+        const x = item.transform[4] ?? 0;
+        const y = item.transform[5] ?? 0;
+        let line = lines.find((candidate) => Math.abs(candidate.y - y) < 3);
+        if (!line) {
+          line = { y, parts: [] };
+          lines.push(line);
+        }
+        line.parts.push({ x, text: item.str.trim() });
       }
-      line.parts.push({ x, text: item.str.trim() });
-    }
 
-    lines.sort((first, second) => second.y - first.y);
-    output.push(
-      ...lines.map((line) =>
-        line.parts
-          .sort((first, second) => first.x - second.x)
-          .map((part) => part.text)
-          .join("\t"),
-      ),
-    );
+      lines.sort((first, second) => second.y - first.y);
+      output.push(
+        ...lines.map((line) =>
+          line.parts
+            .sort((first, second) => first.x - second.x)
+            .map((part) => part.text)
+            .join("\t"),
+        ),
+      );
+    }
+  } finally {
+    await loadingTask.destroy();
   }
 
-  await document.destroy();
   return output.join("\n");
 }
 

@@ -5,7 +5,14 @@ import { FileUp, LoaderCircle, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -32,7 +39,9 @@ interface StatementImporterProps {
 }
 
 function isValidRow(row: ParsedStatementRow): boolean {
-  return Boolean(row.occurredOn && row.amount !== null && Number.isFinite(row.amount) && row.amount > 0);
+  return Boolean(
+    row.occurredOn && row.amount !== null && Number.isFinite(row.amount) && row.amount > 0,
+  );
 }
 
 export function StatementImporter({
@@ -78,7 +87,14 @@ export function StatementImporter({
     void parseStatementFile(file)
       .then((result) => {
         if (!active) return;
-        setRows(result.rows);
+        let selectionRemaining = MAX_BATCH_SIZE;
+        setRows(
+          result.rows.map((row) => {
+            const selected = row.selected && selectionRemaining > 0;
+            if (selected) selectionRemaining -= 1;
+            return { ...row, selected };
+          }),
+        );
         setSkippedRows(result.skippedRows);
       })
       .catch((cause: unknown) => {
@@ -104,7 +120,8 @@ export function StatementImporter({
     .filter((row) => row.kind === "expense")
     .reduce((sum, row) => sum + (row.amount ?? 0), 0);
   const formatter = useMemo(
-    () => new Intl.NumberFormat(language, { style: "currency", currency, maximumFractionDigits: 2 }),
+    () =>
+      new Intl.NumberFormat(language, { style: "currency", currency, maximumFractionDigits: 2 }),
     [currency, language],
   );
 
@@ -213,7 +230,10 @@ export function StatementImporter({
           )}
 
           {!parsing && error && (
-            <div role="alert" className="space-y-3 rounded-md border border-destructive/40 bg-destructive/5 p-4 text-sm">
+            <div
+              role="alert"
+              className="space-y-3 rounded-md border border-destructive/40 bg-destructive/5 p-4 text-sm"
+            >
               <p>{error}</p>
               {file?.name.toLowerCase().endsWith(".pdf") && (
                 <p className="text-muted-foreground">{t("import.pdfScanHint")}</p>
@@ -238,31 +258,53 @@ export function StatementImporter({
                   {t("import.selectionLimit", { count: MAX_BATCH_SIZE })}
                   {skippedRows > 0 ? ` · ${t("import.skipped", { count: skippedRows })}` : ""}
                 </p>
-                <Button variant="ghost" size="sm" onClick={selectValidRows} disabled={validCount === 0}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={selectValidRows}
+                  disabled={validCount === 0}
+                >
                   {rows.filter(isValidRow).every((row) => row.selected) && validCount > 0
                     ? t("import.deselectAll")
                     : t("import.selectValid")}
                 </Button>
               </div>
 
-              {notice && <p role="status" className="text-sm text-success">{notice}</p>}
+              {notice && (
+                <p role="status" className="text-sm text-success">
+                  {notice}
+                </p>
+              )}
 
               <div className="max-h-[46vh] overflow-auto rounded-md border border-border">
                 <table className="w-full min-w-[980px] border-collapse text-left text-sm">
                   <thead className="sticky top-0 z-10 bg-muted text-xs text-muted-foreground">
                     <tr>
-                      <th className="w-12 p-2" scope="col">{t("import.include")}</th>
-                      <th className="w-40 p-2" scope="col">{t("import.date")}</th>
-                      <th className="min-w-52 p-2" scope="col">{t("import.descriptionColumn")}</th>
-                      <th className="w-36 p-2" scope="col">{t("import.type")}</th>
-                      <th className="w-36 p-2" scope="col">{t("import.amount")}</th>
-                      <th className="w-44 p-2" scope="col">{t("import.category")}</th>
+                      <th className="w-12 p-2" scope="col">
+                        {t("import.include")}
+                      </th>
+                      <th className="w-40 p-2" scope="col">
+                        {t("import.date")}
+                      </th>
+                      <th className="min-w-52 p-2" scope="col">
+                        {t("import.descriptionColumn")}
+                      </th>
+                      <th className="w-36 p-2" scope="col">
+                        {t("import.type")}
+                      </th>
+                      <th className="w-36 p-2" scope="col">
+                        {t("import.amount")}
+                      </th>
+                      <th className="w-44 p-2" scope="col">
+                        {t("import.category")}
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
                     {rows.map((row, index) => {
                       const valid = isValidRow(row);
-                      const categories = row.kind === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+                      const categories =
+                        row.kind === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
                       return (
                         <tr key={row.id} className="border-t border-border align-top">
                           <td className="p-2 pt-4">
@@ -270,7 +312,9 @@ export function StatementImporter({
                               checked={row.selected}
                               disabled={!valid || saving}
                               aria-label={`${t("import.include")} ${index + 1}`}
-                              onCheckedChange={(checked) => updateRow(row.id, { selected: checked === true })}
+                              onCheckedChange={(checked) =>
+                                updateRow(row.id, { selected: checked === true })
+                              }
                             />
                           </td>
                           <td className="p-2">
@@ -279,7 +323,9 @@ export function StatementImporter({
                               value={row.occurredOn}
                               aria-label={`${t("import.date")} ${index + 1}`}
                               aria-invalid={!row.occurredOn}
-                              onChange={(event) => updateRow(row.id, { occurredOn: event.target.value })}
+                              onChange={(event) =>
+                                updateRow(row.id, { occurredOn: event.target.value })
+                              }
                               className="h-9 min-w-36"
                             />
                           </td>
@@ -287,7 +333,9 @@ export function StatementImporter({
                             <Input
                               value={row.description}
                               aria-label={`${t("import.descriptionColumn")} ${index + 1}`}
-                              onChange={(event) => updateRow(row.id, { description: event.target.value })}
+                              onChange={(event) =>
+                                updateRow(row.id, { description: event.target.value })
+                              }
                               maxLength={500}
                               className="h-9"
                             />
@@ -296,7 +344,10 @@ export function StatementImporter({
                             <Select
                               value={row.kind}
                               onValueChange={(value) =>
-                                updateRow(row.id, { kind: value as "expense" | "income", category: "Other" })
+                                updateRow(row.id, {
+                                  kind: value as "expense" | "income",
+                                  category: "Other",
+                                })
                               }
                             >
                               <SelectTrigger className="h-9">
@@ -318,7 +369,8 @@ export function StatementImporter({
                               aria-invalid={row.amount === null || row.amount <= 0}
                               onChange={(event) =>
                                 updateRow(row.id, {
-                                  amount: event.target.value === "" ? null : Number(event.target.value),
+                                  amount:
+                                    event.target.value === "" ? null : Number(event.target.value),
                                 })
                               }
                               className="h-9"
@@ -326,7 +378,11 @@ export function StatementImporter({
                           </td>
                           <td className="p-2">
                             <Select
-                              value={categories.includes(row.category as never) ? row.category : "Other"}
+                              value={
+                                categories.some((category) => category === row.category)
+                                  ? row.category
+                                  : "Other"
+                              }
                               onValueChange={(category) => updateRow(row.id, { category })}
                             >
                               <SelectTrigger className="h-9">
@@ -334,7 +390,9 @@ export function StatementImporter({
                               </SelectTrigger>
                               <SelectContent>
                                 {categories.map((category) => (
-                                  <SelectItem key={category} value={category}>{category}</SelectItem>
+                                  <SelectItem key={category} value={category}>
+                                    {category}
+                                  </SelectItem>
                                 ))}
                               </SelectContent>
                             </Select>
@@ -359,7 +417,10 @@ export function StatementImporter({
             >
               {t("common.cancel")}
             </Button>
-            <Button onClick={() => void importSelected()} disabled={importDisabled || Boolean(error)}>
+            <Button
+              onClick={() => void importSelected()}
+              disabled={importDisabled || Boolean(error)}
+            >
               {saving && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
               {t("import.importSelected", { count: selectedRows.length })}
             </Button>

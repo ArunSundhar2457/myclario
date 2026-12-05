@@ -7,6 +7,8 @@ export const Route = createFileRoute("/terms")({
       { name: "description", content: "The terms that apply when you use Clario." },
       { property: "og:title", content: "Terms of Service — Clario" },
       { property: "og:description", content: "Terms of use for Clario." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: TermsPage,

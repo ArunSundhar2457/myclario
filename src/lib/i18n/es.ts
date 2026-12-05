@@ -83,11 +83,14 @@ export const es: Record<string, string> = {
   "import.errorFileType": "Elige un extracto CSV, TSV, de texto o PDF.",
   "import.errorFileSize": "El archivo es demasiado grande. Elige uno de menos de 15 MB.",
   "import.errorEmpty": "Este archivo parece estar vacío.",
-  "import.errorHeaders": "No encontramos columnas de fecha e importe. Elige un extracto con encabezados.",
-  "import.errorTooManyRows": "El archivo tiene más de 2.000 filas. Divídelo en extractos más pequeños.",
+  "import.errorHeaders":
+    "No encontramos columnas de fecha e importe. Elige un extracto con encabezados.",
+  "import.errorTooManyRows":
+    "El archivo tiene más de 2.000 filas. Divídelo en extractos más pequeños.",
   "import.errorNoRows": "No se encontraron movimientos debajo de los encabezados.",
   "import.errorCouldNotRead": "No pudimos leer el archivo. Prueba otra exportación del banco.",
-  "import.pdfScanHint": "Aún no se admiten PDF escaneados. Exporta el extracto como CSV o usa un PDF con texto.",
+  "import.pdfScanHint":
+    "Aún no se admiten PDF escaneados. Exporta el extracto como CSV o usa un PDF con texto.",
   "import.tryAnother": "Elegir otro archivo",
   "import.dropTitle": "Suelta el extracto para empezar",
   "import.dropHint": "CSV, TSV o PDF con texto",

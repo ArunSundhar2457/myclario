@@ -84,11 +84,14 @@ export const fr: Record<string, string> = {
   "import.errorFileType": "Choisis un relevé CSV, TSV, texte ou PDF.",
   "import.errorFileSize": "Le fichier est trop volumineux. Choisis un fichier de moins de 15 Mo.",
   "import.errorEmpty": "Ce fichier semble vide.",
-  "import.errorHeaders": "Colonnes de date et de montant introuvables. Choisis un relevé avec des en-têtes.",
-  "import.errorTooManyRows": "Le fichier contient plus de 2 000 lignes. Divise-le en relevés plus petits.",
+  "import.errorHeaders":
+    "Colonnes de date et de montant introuvables. Choisis un relevé avec des en-têtes.",
+  "import.errorTooManyRows":
+    "Le fichier contient plus de 2 000 lignes. Divise-le en relevés plus petits.",
   "import.errorNoRows": "Aucune transaction trouvée sous les en-têtes de colonnes.",
   "import.errorCouldNotRead": "Impossible de lire ce fichier. Essaie un autre export bancaire.",
-  "import.pdfScanHint": "Les PDF numérisés ne sont pas encore pris en charge. Exporte en CSV ou utilise un PDF avec texte.",
+  "import.pdfScanHint":
+    "Les PDF numérisés ne sont pas encore pris en charge. Exporte en CSV ou utilise un PDF avec texte.",
   "import.tryAnother": "Choisir un autre fichier",
   "import.dropTitle": "Dépose ton relevé pour commencer",
   "import.dropHint": "CSV, TSV ou PDF avec texte",

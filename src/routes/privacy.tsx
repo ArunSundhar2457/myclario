@@ -477,6 +477,12 @@ export const Route = createFileRoute("/privacy")({
         content: "How Clario handles personal data, AI processing, and privacy rights.",
       },
       { property: "og:title", content: "Privacy Policy — Clario" },
+      {
+        property: "og:description",
+        content: "How Clario handles personal data, AI processing, and privacy rights.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: PrivacyPage,

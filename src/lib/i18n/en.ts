@@ -61,7 +61,8 @@ export const en: Record<string, string> = {
 
   // Statement import
   "import.title": "Review statement",
-  "import.description": "Check the detected entries and make any corrections before they are added.",
+  "import.description":
+    "Check the detected entries and make any corrections before they are added.",
   "import.pickFile": "Choose a file",
   "import.reading": "Reading your statement on this device…",
   "import.rowCount": "Rows found",
@@ -84,11 +85,14 @@ export const en: Record<string, string> = {
   "import.errorFileType": "Choose a CSV, TSV, text, or PDF statement.",
   "import.errorFileSize": "This file is too large. Choose a file under 15 MB.",
   "import.errorEmpty": "This file appears to be empty.",
-  "import.errorHeaders": "We couldn't find date and amount columns. Choose a statement with labeled columns.",
-  "import.errorTooManyRows": "This file has more than 2,000 rows. Split it into smaller statements and try again.",
+  "import.errorHeaders":
+    "We couldn't find date and amount columns. Choose a statement with labeled columns.",
+  "import.errorTooManyRows":
+    "This file has more than 2,000 rows. Split it into smaller statements and try again.",
   "import.errorNoRows": "No transaction rows were found below the column headings.",
   "import.errorCouldNotRead": "We couldn't read this file. Try another export from your bank.",
-  "import.pdfScanHint": "Scanned PDFs are not supported yet. Export the statement as CSV or use a text-based PDF.",
+  "import.pdfScanHint":
+    "Scanned PDFs are not supported yet. Export the statement as CSV or use a text-based PDF.",
   "import.tryAnother": "Choose another file",
   "import.dropTitle": "Drop your statement to begin",
   "import.dropHint": "CSV, TSV, or text-based PDF",

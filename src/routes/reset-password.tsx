@@ -9,7 +9,16 @@ import { Loader2 } from "lucide-react";
 
 export const Route = createFileRoute("/reset-password")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Reset password — Clario" }] }),
+  head: () => ({
+    meta: [
+      { title: "Reset password — Clario" },
+      { name: "description", content: "Choose a new password to restore access to your Clario account." },
+      { property: "og:title", content: "Reset password — Clario" },
+      { property: "og:description", content: "Securely set a new password for your Clario account." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: ResetPassword,
 });
 

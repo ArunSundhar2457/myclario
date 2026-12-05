@@ -1,5 +1,5 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { motion, AnimatePresence } from "motion/react";
@@ -11,6 +11,7 @@ import {
   Calendar as CalendarIcon,
   Search,
   Download,
+  Upload,
   X,
   AlertCircle,
   Pencil,
@@ -52,6 +53,7 @@ import {
   exportTransactionsCsv,
 } from "@/lib/transactions.functions";
 import { useLanguage } from "@/components/language-provider";
+import { StatementImporter } from "@/components/statement-importer";
 
 type Kind = "expense" | "income";
 
@@ -69,6 +71,10 @@ export const Route = createFileRoute("/_authenticated/transactions")({
     meta: [
       { title: "Transactions — Clario" },
       { name: "description", content: "Track your income and expenses." },
+      { property: "og:title", content: "Transactions — Clario" },
+      { property: "og:description", content: "Review, filter, and import your income and expenses in Clario." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   validateSearch: searchSchema,
@@ -92,11 +98,15 @@ function TransactionsPage() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<TxRow | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [importFile, setImportFile] = useState<File | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
+  const [draggingFiles, setDraggingFiles] = useState(false);
   const monthRange = monthDayRange(selectedMonth);
 
   // Global month dropdown drives the From/To range, until the user edits it manually.
   const syncedMonthRef = useRef<string | null>(null);
   const manualRangeRef = useRef(false);
+  const dragDepthRef = useRef(0);
   const monthChanged = syncedMonthRef.current !== selectedMonth;
   const dateRange =
     monthChanged || !manualRangeRef.current
@@ -136,7 +146,46 @@ function TransactionsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div
+      className="relative space-y-6"
+      onDragEnter={(event: DragEvent<HTMLDivElement>) => {
+        if (!Array.from(event.dataTransfer.types).includes("Files")) return;
+        event.preventDefault();
+        dragDepthRef.current += 1;
+        setDraggingFiles(true);
+      }}
+      onDragOver={(event: DragEvent<HTMLDivElement>) => {
+        if (Array.from(event.dataTransfer.types).includes("Files")) event.preventDefault();
+      }}
+      onDragLeave={(event: DragEvent<HTMLDivElement>) => {
+        if (!Array.from(event.dataTransfer.types).includes("Files")) return;
+        dragDepthRef.current -= 1;
+        if (dragDepthRef.current <= 0) {
+          dragDepthRef.current = 0;
+          setDraggingFiles(false);
+        }
+      }}
+      onDrop={(event: DragEvent<HTMLDivElement>) => {
+        if (!Array.from(event.dataTransfer.types).includes("Files")) return;
+        event.preventDefault();
+        dragDepthRef.current = 0;
+        setDraggingFiles(false);
+        const droppedFile = event.dataTransfer.files.item(0);
+        if (droppedFile) {
+          setImportFile(droppedFile);
+          setImportOpen(true);
+        }
+      }}
+    >
+      {draggingFiles && (
+        <div className="pointer-events-none fixed inset-0 z-40 grid place-items-center bg-background/85 p-6 backdrop-blur-sm">
+          <div className="flex min-h-64 w-full max-w-xl flex-col items-center justify-center gap-3 rounded-md border-2 border-dashed border-primary bg-card px-6 text-center shadow-elevated">
+            <Upload className="h-9 w-9 text-primary" />
+            <p className="text-lg font-semibold">{t("import.dropTitle")}</p>
+            <p className="text-sm text-muted-foreground">{t("import.dropHint")}</p>
+          </div>
+        </div>
+      )}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl font-semibold tracking-tight">
@@ -202,7 +251,19 @@ function TransactionsPage() {
         </div>
       )}
 
-      <ExportCsvButton kind={search.kind} search={search} />
+      <div className="flex flex-wrap items-center gap-2">
+        <StatementImporter
+          file={importFile}
+          open={importOpen}
+          onOpenChange={setImportOpen}
+          onFileSelect={setImportFile}
+          onImported={({ from, to }) => {
+            manualRangeRef.current = true;
+            navigate({ search: { ...search, from, to, page: 1 } });
+          }}
+        />
+        <ExportCsvButton kind={search.kind} search={search} />
+      </div>
 
       <Button
         size="icon"

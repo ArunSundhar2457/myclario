@@ -32,6 +32,10 @@ export const Route = createFileRoute("/_authenticated/insights")({
     meta: [
       { title: "AI Insights — Clario" },
       { name: "description", content: "AI-powered insights into your money." },
+      { property: "og:title", content: "AI Insights — Clario" },
+      { property: "og:description", content: "Understand patterns in your income, expenses, and monthly budgets." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: InsightsPage,
