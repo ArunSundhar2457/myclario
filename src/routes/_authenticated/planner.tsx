@@ -37,7 +37,10 @@ export const Route = createFileRoute("/_authenticated/planner")({
       { title: "Planner — Clario" },
       { name: "description", content: "Plan your day, one task at a time." },
       { property: "og:title", content: "Planner — Clario" },
-      { property: "og:description", content: "Keep daily plans and personal priorities together in Clario." },
+      {
+        property: "og:description",
+        content: "Keep daily plans and personal priorities together in Clario.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

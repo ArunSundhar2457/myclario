@@ -4,6 +4,7 @@ import { z } from "zod";
 import { fetchAllRows } from "./paginate";
 import { dateString } from "./month";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "./categories";
+import { bulkImportSchema } from "./importer/schema";
 
 const kindSchema = z.enum(["income", "expense"]);
 const recurrenceSchema = z.enum(["daily", "weekly", "monthly"]).nullable().optional();
@@ -91,33 +92,9 @@ export const createTransaction = createServerFn({ method: "POST" })
     return { ...row, amount: Number(row.amount) };
   });
 
-const bulkCreateSchema = z.object({
-  transactions: z
-    .array(
-      z.object({
-        kind: kindSchema,
-        amount: z.number().positive(),
-        category: z.string().min(1),
-        description: z.string().max(500).nullable(),
-        occurred_on: dateString,
-      }),
-    )
-    .min(1)
-    .max(500),
-});
-
 export const bulkCreateTransactions = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => {
-    const parsed = bulkCreateSchema.parse(input);
-    for (const transaction of parsed.transactions) {
-      const allowed = transaction.kind === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
-      if (!(allowed as readonly string[]).includes(transaction.category)) {
-        throw new Error("Invalid category");
-      }
-    }
-    return parsed;
-  })
+  .inputValidator((input: unknown) => bulkImportSchema.parse(input))
   .handler(async ({ data, context }) => {
     let imported = 0;
     for (const kind of ["expense", "income"] as const) {

@@ -24,11 +24,11 @@ import {
 import { useCurrency } from "@/components/currency-provider";
 import { useLanguage } from "@/components/language-provider";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/lib/categories";
+import { MAX_IMPORT_BATCH_SIZE } from "@/lib/importer/schema";
 import { bulkCreateTransactions } from "@/lib/transactions.functions";
 import { parseStatementFile, type ParsedStatementRow } from "@/lib/importer/parser";
 
 const MAX_FILE_BYTES = 15 * 1024 * 1024;
-const MAX_BATCH_SIZE = 500;
 
 interface StatementImporterProps {
   file: File | null;
@@ -87,7 +87,7 @@ export function StatementImporter({
     void parseStatementFile(file)
       .then((result) => {
         if (!active) return;
-        let selectionRemaining = MAX_BATCH_SIZE;
+        let selectionRemaining = MAX_IMPORT_BATCH_SIZE;
         setRows(
           result.rows.map((row) => {
             const selected = row.selected && selectionRemaining > 0;
@@ -136,7 +136,7 @@ export function StatementImporter({
       return;
     }
 
-    let remaining = MAX_BATCH_SIZE;
+    let remaining = MAX_IMPORT_BATCH_SIZE;
     setRows((current) =>
       current.map((row) => {
         const selected = isValidRow(row) && remaining > 0;
@@ -147,7 +147,7 @@ export function StatementImporter({
   }
 
   async function importSelected() {
-    if (selectedRows.length === 0 || selectedRows.length > MAX_BATCH_SIZE) return;
+    if (selectedRows.length === 0 || selectedRows.length > MAX_IMPORT_BATCH_SIZE) return;
     setSaving(true);
     try {
       const response = await bulkCreateFn({
@@ -255,7 +255,7 @@ export function StatementImporter({
 
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs text-muted-foreground">
-                  {t("import.selectionLimit", { count: MAX_BATCH_SIZE })}
+                  {t("import.selectionLimit", { count: MAX_IMPORT_BATCH_SIZE })}
                   {skippedRows > 0 ? ` · ${t("import.skipped", { count: skippedRows })}` : ""}
                 </p>
                 <Button

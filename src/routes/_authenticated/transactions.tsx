@@ -72,7 +72,10 @@ export const Route = createFileRoute("/_authenticated/transactions")({
       { title: "Transactions — Clario" },
       { name: "description", content: "Track your income and expenses." },
       { property: "og:title", content: "Transactions — Clario" },
-      { property: "og:description", content: "Review, filter, and import your income and expenses in Clario." },
+      {
+        property: "og:description",
+        content: "Review, filter, and import your income and expenses in Clario.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

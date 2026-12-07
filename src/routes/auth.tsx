@@ -13,7 +13,10 @@ export const Route = createFileRoute("/auth")({
       { title: "Sign in — Clario" },
       { name: "description", content: "Sign in or create your Clario account." },
       { property: "og:title", content: "Sign in — Clario" },
-      { property: "og:description", content: "Sign in or create an account to manage your money and plans with Clario." },
+      {
+        property: "og:description",
+        content: "Sign in or create an account to manage your money and plans with Clario.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

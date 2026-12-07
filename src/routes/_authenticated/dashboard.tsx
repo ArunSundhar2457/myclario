@@ -70,7 +70,10 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
       { title: "Dashboard — Clario" },
-      { name: "description", content: "See your monthly balance, spending, income, and daily plan in Clario." },
+      {
+        name: "description",
+        content: "See your monthly balance, spending, income, and daily plan in Clario.",
+      },
       { property: "og:title", content: "Dashboard — Clario" },
       { property: "og:description", content: "A clear view of your money and today's priorities." },
       { property: "og:type", content: "website" },

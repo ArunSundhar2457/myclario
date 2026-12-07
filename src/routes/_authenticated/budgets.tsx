@@ -34,7 +34,10 @@ export const Route = createFileRoute("/_authenticated/budgets")({
       { title: "Budgets — Clario" },
       { name: "description", content: "Set monthly limits and stay on track." },
       { property: "og:title", content: "Budgets — Clario" },
-      { property: "og:description", content: "Plan monthly spending limits and see how your expenses compare." },
+      {
+        property: "og:description",
+        content: "Plan monthly spending limits and see how your expenses compare.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

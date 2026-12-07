@@ -1,12 +1,15 @@
 # Landing scroll synchronization
 
 # Universal statement importer
-- [ ] Add private in-browser CSV and digital-PDF statement parsing.
-- [ ] Add transaction review, editable fields, and a 500-row batch limit.
-- [ ] Save reviewed entries through the authenticated transaction service.
-- [ ] Verify parser tests, lint, typecheck, and build; verify signed-in import when auth is available.
+
+- [x] Add private in-browser CSV and digital-PDF statement parsing.
+- [x] Add transaction review, editable fields, and a 500-row batch limit.
+- [x] Save reviewed entries through the authenticated transaction service.
+- [ ] Verify parser and batch tests, changed-file lint, typecheck, and preview build.
+- [ ] Verify signed-in import readback (blocked by user-managed Supabase auth).
 
 # Transactions usability
+
 - [x] Keep the Add Transaction button clear of Lhana.
 - [x] Default transaction dates to the selected month, including after clearing filters.
 - [x] Verify the selected-month date range, tests, lint, and preview build.
