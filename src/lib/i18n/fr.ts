@@ -81,6 +81,8 @@ export const fr: Record<string, string> = {
   "import.importSelected": "Importer {count} sélectionnées",
   "import.success": "{count} transactions importées",
   "import.moreRows": "Il reste {count} lignes à vérifier ou importer.",
+  "import.partial": "{count} lignes ont été importées avant l'échec d'un lot suivant. Vérifie les lignes restantes avant de réessayer.",
+  "import.errorSave": "Impossible d'enregistrer les transactions. Ta vérification est toujours là ; réessaie.",
   "import.errorFileType": "Choisis un relevé CSV, TSV, texte ou PDF.",
   "import.errorFileSize": "Le fichier est trop volumineux. Choisis un fichier de moins de 15 Mo.",
   "import.errorEmpty": "Ce fichier semble vide.",

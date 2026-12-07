@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { bulkImportSchema, MAX_IMPORT_BATCH_SIZE } from "./schema";
 
 const transaction = {
+  clientId: "row-2",
   kind: "expense" as const,
   amount: 1,
   category: "Other",

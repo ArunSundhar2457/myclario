@@ -9,6 +9,7 @@ export const bulkImportSchema = z
     transactions: z
       .array(
         z.object({
+          clientId: z.string().min(1).max(64),
           kind: z.enum(["expense", "income"]),
           amount: z.number().positive(),
           category: z.string().min(1),
