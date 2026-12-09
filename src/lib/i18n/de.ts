@@ -82,6 +82,8 @@ export const de: Record<string, string> = {
   "transactions.next": "Weiter",
 
   // Kontoauszug-Import
+  "import.statementCurrency": "Währung des Kontoauszugs",
+  "import.allRows": "Alle Zeilen",
   "import.title": "Kontoauszug prüfen",
   "import.description": "Prüfe die erkannten Einträge und korrigiere sie vor dem Hinzufügen.",
   "import.pickFile": "Datei auswählen",
@@ -106,7 +108,7 @@ export const de: Record<string, string> = {
   "import.partial":
     "{count} Zeilen wurden importiert, bevor ein späterer Stapel fehlschlug. Prüfe die übrigen Zeilen vor dem erneuten Versuch.",
   "import.errorSave":
-    "Die Transaktionen konnten nicht gespeichert werden. Deine Prüfung ist noch da; versuche es erneut.",
+    "Das Speichern wurde unterbrochen. Versuche es mit derselben Auswahl erneut. Jede Zeile wird nur einmal gezählt.",
   "import.errorFileType": "Wähle einen CSV-, TSV-, Text- oder PDF-Kontoauszug.",
   "import.errorFileSize": "Die Datei ist zu groß. Wähle eine Datei unter 15 MB.",
   "import.errorEmpty": "Diese Datei scheint leer zu sein.",

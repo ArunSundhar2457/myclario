@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/lib/categories";
+import type { ParsedStatementRow } from "./parser";
 import { dateString } from "@/lib/month";
 
 export const MAX_IMPORT_BATCH_SIZE = 500;
@@ -9,9 +10,9 @@ export const bulkImportSchema = z
     transactions: z
       .array(
         z.object({
-          clientId: z.string().min(1).max(64),
+          clientId: z.string().uuid(),
           kind: z.enum(["expense", "income"]),
-          amount: z.number().positive(),
+          amount: z.number().finite().positive(),
           category: z.string().min(1),
           description: z.string().max(500).nullable(),
           occurred_on: dateString,
@@ -21,7 +22,16 @@ export const bulkImportSchema = z
       .max(MAX_IMPORT_BATCH_SIZE),
   })
   .superRefine(({ transactions }, context) => {
+    const ids = new Set<string>();
     transactions.forEach((transaction, index) => {
+      if (ids.has(transaction.clientId)) {
+        context.addIssue({
+          code: "custom",
+          message: "Duplicate row ID",
+          path: ["transactions", index, "clientId"],
+        });
+      }
+      ids.add(transaction.clientId);
       const categories = transaction.kind === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
       if (!(categories as readonly string[]).includes(transaction.category)) {
         context.addIssue({
@@ -32,3 +42,14 @@ export const bulkImportSchema = z
       }
     });
   });
+
+export function toImportTransaction(row: ParsedStatementRow, rate: number) {
+  return {
+    clientId: row.id,
+    kind: row.kind,
+    amount: Number(((row.amount ?? 0) / rate).toFixed(2)),
+    category: row.category,
+    description: row.description || null,
+    occurred_on: row.occurredOn,
+  } satisfies z.input<typeof bulkImportSchema>["transactions"][number];
+}

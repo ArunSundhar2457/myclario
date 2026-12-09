@@ -237,26 +237,30 @@ function chooseDelimiter(input: string): string {
   return best;
 }
 
-function detectHeader(rows: string[][]): {
-  index: number;
-  columns: Partial<Record<Column, number>>;
-} {
-  for (let index = 0; index < Math.min(rows.length, 20); index += 1) {
-    const columns: Partial<Record<Column, number>> = {};
-    for (const column of Object.keys(HEADER_ALIASES) as Column[]) {
-      const aliases = HEADER_ALIASES[column];
-      const columnIndex = rows[index]?.findIndex((cell) => {
-        const value = normalize(cell);
-        return aliases.some((alias) => value === alias || value.includes(alias));
-      });
-      if (columnIndex !== undefined && columnIndex >= 0) columns[column] = columnIndex;
-    }
-
-    const hasMoney =
-      columns.amount !== undefined || columns.debit !== undefined || columns.credit !== undefined;
-    if (columns.date !== undefined && hasMoney) return { index, columns };
+function headerColumns(cells: string[]) {
+  const columns: Partial<Record<Column, number>> = {};
+  const names = cells.map(normalize);
+  for (const column of Object.keys(HEADER_ALIASES) as Column[]) {
+    const aliases = HEADER_ALIASES[column];
+    const index = names.findIndex((name) => {
+      if (aliases.includes(name)) return true;
+      // Do not mistake a "Value Date" or "Debit / Credit" heading for an amount.
+      if (HEADER_ALIASES.date.includes(name) || HEADER_ALIASES.kind.includes(name)) return false;
+      return aliases.some((alias) => name.startsWith(alias + " ") || name.endsWith(" " + alias));
+    });
+    if (index >= 0) columns[column] = index;
   }
+  return columns.date !== undefined &&
+    (columns.amount !== undefined || columns.debit !== undefined || columns.credit !== undefined)
+    ? columns
+    : null;
+}
 
+function detectHeader(rows: string[][]) {
+  for (let index = 0; index < Math.min(rows.length, 20); index++) {
+    const columns = headerColumns(rows[index]);
+    if (columns) return { index, columns };
+  }
   throw new Error("import.errorHeaders");
 }
 
@@ -273,7 +277,7 @@ function validDate(year: number, month: number, day: number): string {
   return `${year.toString().padStart(4, "0")}-${month.toString().padStart(2, "0")}-${day.toString().padStart(2, "0")}`;
 }
 
-export function parseStatementDate(value: string): string {
+export function parseStatementDate(value: string, monthFirst = false): string {
   const clean = value.trim();
   if (!clean) return "";
 
@@ -291,8 +295,9 @@ export function parseStatementDate(value: string): string {
     const first = Number(numeric[1]);
     const second = Number(numeric[2]);
     const year = Number(numeric[3].length === 2 ? `20${numeric[3]}` : numeric[3]);
-    const day = first > 12 ? first : second > 12 ? second : first;
-    const month = first > 12 ? second : second > 12 ? first : second;
+    const useMonthFirst = second > 12 || (first <= 12 && monthFirst);
+    const day = useMonthFirst ? second : first;
+    const month = useMonthFirst ? first : second;
     return validDate(year, month, day);
   }
 
@@ -348,7 +353,7 @@ function parseKind(value: string, signedAmount: number | null): ImportedKind {
   const normalized = normalize(value);
   if (INCOME_WORDS.has(normalized)) return "income";
   if (EXPENSE_WORDS.has(normalized)) return "expense";
-  return signedAmount !== null && signedAmount < 0 ? "expense" : "expense";
+  return signedAmount !== null && signedAmount > 0 ? "income" : "expense";
 }
 
 function validCategory(value: string, kind: ImportedKind): string {
@@ -358,7 +363,10 @@ function validCategory(value: string, kind: ImportedKind): string {
 }
 
 export function parseStatementCsv(input: string): StatementParseResult {
-  const rows = parseDelimitedRows(input, chooseDelimiter(input));
+  return parseStatementRows(parseDelimitedRows(input, chooseDelimiter(input)));
+}
+
+function parseStatementRows(rows: string[][]): StatementParseResult {
   if (rows.length === 0) throw new Error("import.errorEmpty");
   const { index: headerIndex, columns } = detectHeader(rows);
 
@@ -377,9 +385,13 @@ export function parseStatementCsv(input: string): StatementParseResult {
   let skippedRows = 0;
   const parsedRows: ParsedStatementRow[] = [];
 
-  dataRows.forEach((row, rowIndex) => {
+  // A date such as 03/24 disambiguates the remaining numeric dates in a US statement.
+  const monthFirst = dataRows.some((row) =>
+    /^\d{1,2}[-/.](?:1[3-9]|2\d|3[01])[-/.]\d{2,4}$/.test(readCell(row, columns.date)),
+  );
+  dataRows.forEach((row) => {
     if (!row.some((cell) => cell.trim())) return;
-    const occurredOn = parseStatementDate(readCell(row, columns.date));
+    const occurredOn = parseStatementDate(readCell(row, columns.date), monthFirst);
     const description = readCell(row, columns.description).slice(0, 500);
     const rawKind = readCell(row, columns.kind);
     const rawCategory = readCell(row, columns.category);
@@ -407,7 +419,7 @@ export function parseStatementCsv(input: string): StatementParseResult {
     }
 
     parsedRows.push({
-      id: `row-${headerIndex + rowIndex + 2}`,
+      id: crypto.randomUUID(),
       occurredOn,
       description,
       amount,
@@ -432,7 +444,7 @@ function isPdfTextItem(value: unknown): value is { str: string; transform: numbe
   return typeof item.str === "string" && Array.isArray(item.transform);
 }
 
-async function extractPdfText(file: File): Promise<string> {
+async function extractPdfRows(file: File): Promise<string[][]> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const workerModule = await import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url");
   pdfjs.GlobalWorkerOptions.workerSrc = workerModule.default;
@@ -441,7 +453,8 @@ async function extractPdfText(file: File): Promise<string> {
     useWasm: false,
     verbosity: 0,
   });
-  const output: string[] = [];
+  const output: string[][] = [];
+  let columnStarts: number[] = [];
   try {
     const document = await loadingTask.promise;
     for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
@@ -462,24 +475,45 @@ async function extractPdfText(file: File): Promise<string> {
       }
 
       lines.sort((first, second) => second.y - first.y);
-      output.push(
-        ...lines.map((line) =>
-          line.parts
-            .sort((first, second) => first.x - second.x)
-            .map((part) => part.text)
-            .join("\t"),
-        ),
-      );
+      for (const line of lines) {
+        const parts = line.parts.sort((first, second) => first.x - second.x);
+        const cells = parts.map((part) => part.text);
+        if (headerColumns(cells)) {
+          columnStarts = parts.map((part) => part.x);
+          if (output.length === 0) output.push(cells);
+          continue;
+        }
+        if (!columnStarts.length) continue;
+        // PDFs omit empty cells. Use the horizontal positions to keep credits in their column.
+        const row = columnStarts.map(() => "");
+        for (const part of parts) {
+          let column = 0;
+          for (let i = 1; i < columnStarts.length; i++) {
+            if (part.x < columnStarts[i] - 8) break;
+            column = i;
+          }
+          row[column] = row[column] ? row[column] + " " + part.text : part.text;
+        }
+        output.push(row);
+        if (output.length > 2001) throw new Error("import.errorTooManyRows");
+      }
     }
   } finally {
     await loadingTask.destroy();
   }
 
-  return output.join("\n");
+  return output;
 }
 
 export async function parseStatementFile(file: File): Promise<StatementParseResult> {
   const extension = file.name.split(".").pop()?.toLowerCase();
-  const content = extension === "pdf" ? await extractPdfText(file) : await file.text();
-  return parseStatementCsv(content);
+  if (extension === "pdf") return parseStatementRows(await extractPdfRows(file));
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const encoding =
+    bytes[0] === 0xff && bytes[1] === 0xfe
+      ? "utf-16le"
+      : bytes[0] === 0xfe && bytes[1] === 0xff
+        ? "utf-16be"
+        : "utf-8";
+  return parseStatementCsv(new TextDecoder(encoding).decode(bytes));
 }

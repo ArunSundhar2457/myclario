@@ -79,6 +79,8 @@ export const es: Record<string, string> = {
   "transactions.next": "Siguiente",
 
   // Importación de extractos
+  "import.statementCurrency": "Moneda del extracto",
+  "import.allRows": "Todas las filas",
   "import.title": "Revisar extracto",
   "import.description": "Revisa los movimientos detectados y corrígelos antes de añadirlos.",
   "import.pickFile": "Elegir archivo",
@@ -103,7 +105,7 @@ export const es: Record<string, string> = {
   "import.partial":
     "Se importaron {count} filas antes de que fallara otro lote. Revisa las filas restantes antes de volver a intentarlo.",
   "import.errorSave":
-    "No se pudieron guardar las transacciones. Tu revisión sigue aquí; inténtalo de nuevo.",
+    "Se interrumpió el guardado. Reintenta con la misma selección para que cada fila se cuente una sola vez.",
   "import.errorFileType": "Elige un extracto CSV, TSV, de texto o PDF.",
   "import.errorFileSize": "El archivo es demasiado grande. Elige uno de menos de 15 MB.",
   "import.errorEmpty": "Este archivo parece estar vacío.",

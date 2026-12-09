@@ -97,7 +97,7 @@ function TransactionsPage() {
   const { t } = useLanguage();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const { selectedMonth } = useAppStore();
+  const { selectedMonth, setSelectedMonth } = useAppStore();
   const { currency } = useCurrency();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<TxRow | null>(null);
@@ -175,7 +175,7 @@ function TransactionsPage() {
         dragDepthRef.current = 0;
         setDraggingFiles(false);
         const droppedFile = event.dataTransfer.files.item(0);
-        if (droppedFile) {
+        if (!importOpen && droppedFile) {
           setImportFile(droppedFile);
           setImportOpen(true);
         }
@@ -261,9 +261,12 @@ function TransactionsPage() {
           open={importOpen}
           onOpenChange={setImportOpen}
           onFileSelect={setImportFile}
-          onImported={({ from, to }) => {
+          onImported={({ from, to, kind }) => {
+            const month = to.slice(0, 7);
+            syncedMonthRef.current = month;
+            setSelectedMonth(month);
             manualRangeRef.current = true;
-            navigate({ search: { ...search, from, to, page: 1 } });
+            navigate({ search: { kind: kind ?? search.kind, from, to, page: 1 } });
           }}
         />
         <ExportCsvButton kind={search.kind} search={search} />

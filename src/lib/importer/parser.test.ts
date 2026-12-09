@@ -40,3 +40,20 @@ describe("statement parser", () => {
     expect(result.rows[0]).toMatchObject({ occurredOn: "", amount: 12, selected: false });
   });
 });
+
+it("reads a signed amount separately from the value date and direction columns", () => {
+  const { rows } = parseStatementCsv(
+    "Value Date,Description,Debit / Credit,Amount\n2026-12-01,Rent,DR,500\n2026-12-01,Pay,,2500\n2026-12-01,Ticket,,-45",
+  );
+  expect(rows.map((r) => [r.kind, r.amount])).toEqual([
+    ["expense", 500],
+    ["income", 2500],
+    ["expense", 45],
+  ]);
+  expect(new Set(rows.map((r) => r.id)).size).toBe(3);
+});
+
+it("uses a clear US date to interpret other dates in the same statement", () => {
+  const result = parseStatementCsv("Date,Amount\n03/04/2026,-20\n03/24/2026,45");
+  expect(result.rows.map((r) => r.occurredOn)).toEqual(["2026-03-04", "2026-03-24"]);
+});

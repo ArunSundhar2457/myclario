@@ -102,6 +102,7 @@ export const bulkCreateTransactions = createServerFn({ method: "POST" })
       const rows = data.transactions
         .filter((transaction) => transaction.kind === kind)
         .map((transaction) => ({
+          id: transaction.clientId,
           user_id: context.userId,
           amount: transaction.amount,
           category: transaction.category,
@@ -113,7 +114,10 @@ export const bulkCreateTransactions = createServerFn({ method: "POST" })
 
       for (let start = 0; start < rows.length; start += 50) {
         const batch = rows.slice(start, start + 50);
-        const { error } = await context.supabase.from(table).insert(batch);
+        // Replaying this review after an interrupted save must not duplicate a payment.
+        const { error } = await context.supabase
+          .from(table)
+          .upsert(batch, { onConflict: "id", ignoreDuplicates: true });
         if (error) throw error;
         imported += batch.length;
       }
