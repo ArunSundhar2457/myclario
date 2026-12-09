@@ -1,3 +1,4 @@
+import { ClarioMark } from "@/components/clario-mark";
 import { openDashboardLhana } from "@/lib/dashboard-lhana";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
@@ -8,24 +9,16 @@ import {
   Sparkles,
   LogOut,
   Settings as SettingsIcon,
-  MessageCircleHeart,
 } from "lucide-react";
 
 import { useState, type ReactNode } from "react";
-import { useAppStore } from "@/lib/app-store";
+import { MonthControls } from "@/components/month-controls";
 import { CurrencyProvider } from "@/components/currency-provider";
 import { LanguageProvider, useLanguage } from "@/components/language-provider";
 import { supabase } from "@/integrations/supabase/client";
 import { SettingsModal } from "@/components/settings-modal";
-import { LhanaAvatar, LhanaLauncher } from "@/components/lhana";
+import { LhanaAvatar } from "@/components/lhana";
 
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -37,52 +30,6 @@ const NAV = [
   { to: "/insights", labelKey: "nav.insights", icon: Sparkles, enabled: true },
 ] as const;
 
-function monthOptions(): { value: string; label: string }[] {
-  const opts: { value: string; label: string }[] = [];
-  const now = new Date();
-  for (let i = 0; i < 12; i++) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-    const label = d.toLocaleString(undefined, { month: "long", year: "numeric" });
-    opts.push({ value, label });
-  }
-  return opts;
-}
-
-function GlobalControls() {
-  const { selectedMonth, setSelectedMonth } = useAppStore();
-  const now = new Date();
-  const current = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-  const isCurrent = selectedMonth === current;
-  return (
-    <div className="flex items-center gap-2">
-      {!isCurrent && (
-        <button
-          type="button"
-          onClick={() => setSelectedMonth(current)}
-          className="h-11 rounded-full border border-primary/40 bg-primary/10 px-3 text-xs font-medium text-primary hover:bg-primary/20 md:h-9"
-          title="Jump back to this month"
-        >
-          This month
-        </button>
-      )}
-      <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-        <SelectTrigger className="h-11 w-max max-w-[calc(100vw-1.5rem)] text-sm md:h-9">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {monthOptions().map((o) => (
-            <SelectItem key={o.value} value={o.value}>
-              {o.label}
-              {o.value === current ? " · Current" : ""}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
-  );
-}
-
 function Brand() {
   const { t } = useLanguage();
   return (
@@ -91,7 +38,7 @@ function Brand() {
       className="flex items-center gap-2.5 px-3 py-2 self-start"
       aria-label="Clario home"
     >
-      <img src="/clario-icon.svg" alt="" className="h-10 w-10 rounded-lg" />
+      <ClarioMark className="h-10 w-10 shrink-0" />
       <div className="flex flex-col leading-none">
         <span
           className="font-display tracking-tight text-foreground"
@@ -103,6 +50,45 @@ function Brand() {
           {t("brand.tagline")}
         </span>
       </div>
+    </Link>
+  );
+}
+
+function AssistantEntry({ compact = false }: { compact?: boolean }) {
+  const { t } = useLanguage();
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname.replace(/\/$/, ""),
+  });
+  if (compact && pathname === "/lhana") return null;
+  const label = t("nav.lhana");
+  return (
+    <Link
+      to="/lhana"
+      data-lhana-entry=""
+      aria-label={label}
+      title={label}
+      aria-haspopup={pathname === "/dashboard" ? "dialog" : undefined}
+      onClick={(event) => {
+        if (
+          pathname === "/dashboard" &&
+          !event.ctrlKey &&
+          !event.metaKey &&
+          !event.shiftKey &&
+          !event.altKey
+        ) {
+          event.preventDefault();
+          openDashboardLhana(undefined, event.currentTarget);
+        }
+      }}
+      className={cn(
+        "inline-flex min-h-11 items-center gap-2 rounded-full border border-lhana/30 bg-lhana-soft text-sm font-semibold text-foreground hover:border-lhana/60 focus-visible:outline-2 focus-visible:outline-lhana",
+        compact ? "min-w-11 justify-center px-2" : "mt-3 rounded-xl px-3 py-2",
+      )}
+    >
+      <span aria-hidden="true">
+        <LhanaAvatar size={28} />
+      </span>
+      <span className={compact ? "hidden min-[410px]:inline" : undefined}>{label}</span>
     </Link>
   );
 }
@@ -161,28 +147,7 @@ function Sidebar({ onOpenSettings }: { onOpenSettings: () => void }) {
             </button>
           );
         })}
-        <Link
-          to="/lhana"
-          onClick={(e) => {
-            if (pathname === "/dashboard" && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
-              e.preventDefault();
-              openDashboardLhana();
-            }
-          }}
-          className="mt-3 block"
-        >
-          <span
-            className={cn(
-              "flex items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all hover:shadow-elevated",
-              pathname === "/lhana"
-                ? "border-lhana/60 bg-lhana-soft text-foreground"
-                : "border-lhana/30 bg-gradient-to-r from-lhana-soft to-card text-foreground",
-            )}
-          >
-            <LhanaAvatar size={28} />
-            {t("nav.lhana")}
-          </span>
-        </Link>
+        <AssistantEntry />
       </nav>
       <div className="flex flex-col gap-1 border-t border-border pt-3">
         <button
@@ -219,6 +184,7 @@ function MobileHeader({ onOpenSettings }: { onOpenSettings: () => void }) {
         <Brand />
       </div>
       <div className="flex shrink-0 items-center gap-1">
+        <AssistantEntry compact />
         <button
           type="button"
           onClick={onOpenSettings}
@@ -237,16 +203,20 @@ function MobileHeader({ onOpenSettings }: { onOpenSettings: () => void }) {
         </button>
       </div>
       <div className="col-span-2 flex justify-end">
-        <GlobalControls />
+        <MonthControls />
       </div>
     </header>
   );
 }
 
 function DesktopHeader() {
+  const dashboard = useRouterState({
+    select: (s) => s.location.pathname.replace(/\/$/, "") === "/dashboard",
+  });
+  if (dashboard) return null;
   return (
     <header className="sticky top-0 z-10 hidden items-center justify-end border-b border-border bg-background/85 px-8 py-4 backdrop-blur md:flex">
-      <GlobalControls />
+      <MonthControls />
     </header>
   );
 }
@@ -290,14 +260,6 @@ function BottomNav() {
   );
 }
 
-function LhanaFab() {
-  const { t } = useLanguage();
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-  if (pathname === "/dashboard") return null;
-  if (pathname === "/lhana") return null;
-  return <LhanaLauncher label={t("nav.lhana")} />;
-}
-
 export function AppShell({ children }: { children: ReactNode }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   return (
@@ -313,7 +275,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             </main>
           </div>
           <BottomNav />
-          <LhanaFab />
           <SettingsModal open={settingsOpen} onOpenChange={setSettingsOpen} />
         </div>
       </CurrencyProvider>

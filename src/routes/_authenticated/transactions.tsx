@@ -1,3 +1,4 @@
+import { PageAddButton } from "@/components/page-add-button";
 import { LHANA_ENTRY_SAVED } from "@/lib/dashboard-lhana";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
@@ -151,7 +152,7 @@ function TransactionsPage() {
 
   return (
     <div
-      className="relative space-y-6"
+      className="relative space-y-6 pb-12 md:pb-0"
       onDragEnter={(event: DragEvent<HTMLDivElement>) => {
         if (!Array.from(event.dataTransfer.types).includes("Files")) return;
         event.preventDefault();
@@ -197,7 +198,16 @@ function TransactionsPage() {
           </h1>
           <p className="text-sm text-muted-foreground">{t("transactions.subtitle")}</p>
         </div>
-        <KindToggle value={search.kind} onChange={setKind} />
+        <div className="flex flex-wrap items-center gap-2">
+          <KindToggle value={search.kind} onChange={setKind} />
+          <PageAddButton
+            label={t("dashboard.addTransaction")}
+            onClick={() => {
+              setEditing(null);
+              setSheetOpen(true);
+            }}
+          />
+        </div>
       </div>
 
       <FilterBar
@@ -271,18 +281,6 @@ function TransactionsPage() {
         />
         <ExportCsvButton kind={search.kind} search={search} />
       </div>
-
-      <Button
-        size="icon"
-        onClick={() => {
-          setEditing(null);
-          setSheetOpen(true);
-        }}
-        className="fixed bottom-24 right-5 z-30 h-14 w-14 rounded-full shadow-elevated md:bottom-8 md:right-8"
-        aria-label="Add transaction"
-      >
-        <Plus className="h-6 w-6" />
-      </Button>
 
       <AddTransactionSheet
         open={sheetOpen}

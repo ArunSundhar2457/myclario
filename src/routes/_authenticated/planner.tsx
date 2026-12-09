@@ -1,3 +1,4 @@
+import { PageAddButton } from "@/components/page-add-button";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -106,7 +107,7 @@ function PlannerPage() {
   const completedCount = dayRows.filter((t) => t.is_completed).length;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-12 md:pb-0">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl font-semibold tracking-tight">
@@ -114,16 +115,25 @@ function PlannerPage() {
           </h1>
           <p className="text-sm text-muted-foreground">Plan your day, one task at a time.</p>
         </div>
-        <Button
-          variant="outline"
-          onClick={() => {
-            const now = new Date();
-            setSelected(now);
-            setViewMonth(new Date(now.getFullYear(), now.getMonth(), 1));
-          }}
-        >
-          Today
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={() => {
+              const now = new Date();
+              setSelected(now);
+              setViewMonth(new Date(now.getFullYear(), now.getMonth(), 1));
+            }}
+          >
+            Today
+          </Button>
+          <PageAddButton
+            label={t("planner.addTask")}
+            onClick={() => {
+              setEditingTodo(null);
+              setSheetOpen(true);
+            }}
+          />
+        </div>
       </div>
 
       <div className="grid gap-6 md:grid-cols-[auto_1fr]">
@@ -190,18 +200,6 @@ function PlannerPage() {
           )}
         </div>
       </div>
-
-      <Button
-        size="icon"
-        onClick={() => {
-          setEditingTodo(null);
-          setSheetOpen(true);
-        }}
-        className="fixed bottom-24 right-5 z-30 h-14 w-14 rounded-full shadow-elevated md:bottom-8 md:right-8"
-        aria-label="Add task"
-      >
-        <Plus className="h-6 w-6" />
-      </Button>
 
       <AddTaskSheet
         open={sheetOpen}

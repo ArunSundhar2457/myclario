@@ -1,4 +1,3 @@
-import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import lhanaAvatar from "@/assets/lhana-avatar.png";
@@ -52,13 +51,6 @@ export function LhanaAvatar({
   );
 }
 
-const LAUNCHER_GREETINGS = [
-  "Yo bro, need a sanity check?",
-  "Don't buy it yet. Talk to me first.",
-  "What's good? Let's check those numbers.",
-  "Wallet looking nervous. Wanna talk?",
-];
-
 const WELCOME_GREETINGS = [
   "Hey! 👋 Ready to face the numbers?",
   "Yo, you poked me. Bold.",
@@ -69,108 +61,6 @@ const WELCOME_GREETINGS = [
 function useCycle(list: string[]) {
   const [i, setI] = useState(0);
   return [list[i % list.length], () => setI((n) => n + 1)] as const;
-}
-
-function WaveBadge({ className }: { className?: string }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "pointer-events-none absolute grid place-items-center rounded-full bg-card shadow-elevated ring-1 ring-border",
-        className,
-      )}
-    >
-      <span className="inline-block motion-safe:animate-lhana-wave">👋</span>
-    </span>
-  );
-}
-
-export function LhanaLauncher({ label }: { label: string }) {
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const [greeting, next] = useCycle(LAUNCHER_GREETINGS);
-  const [bubble, setBubble] = useState(false);
-  const [engaged, setEngaged] = useState(false);
-  const [nod, setNod] = useState(0);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const show = (ms = 3200) => {
-    setBubble(true);
-    setNod((n) => n + 1);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setBubble(false), ms);
-  };
-
-  useEffect(() => {
-    const first = setTimeout(() => show(), 1500);
-    const idle = setInterval(() => {
-      next();
-      show();
-    }, 20000);
-    return () => {
-      clearTimeout(first);
-      clearInterval(idle);
-      if (timer.current) clearTimeout(timer.current);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  return (
-    <Link
-      to="/lhana"
-      aria-label={label}
-      onMouseEnter={() => {
-        setEngaged(true);
-        next();
-        show(4000);
-      }}
-      onMouseLeave={() => setEngaged(false)}
-      onFocus={() => {
-        setEngaged(true);
-        show(4000);
-      }}
-      onBlur={() => setEngaged(false)}
-      className={cn(
-        "group fixed z-30 flex items-center gap-2 transition-[z-index] hover:z-50 focus-visible:z-50",
-        pathname === "/transactions"
-          ? "bottom-40 right-4 md:bottom-24 md:right-8"
-          : "bottom-24 right-4 md:bottom-16 md:right-8",
-      )}
-    >
-      {bubble && (
-        <span
-          key={greeting}
-          className="pointer-events-none max-w-[220px] rounded-2xl rounded-br-sm border border-border bg-card px-3 py-2 text-xs font-semibold text-foreground shadow-elevated motion-safe:animate-lhana-pop"
-        >
-          {greeting}
-        </span>
-      )}
-      <span className="relative motion-safe:animate-card-float motion-reduce:animate-none transition-transform duration-300 group-hover:-translate-y-2 group-hover:scale-110 group-focus-within:-translate-y-2 group-focus-within:scale-110">
-        <span
-          key={nod}
-          className="relative grid h-24 w-24 place-items-center overflow-hidden rounded-full border-2 border-lhana/40 bg-lhana-soft shadow-lhana transition-transform duration-300 group-active:scale-95 motion-safe:animate-lhana-nod"
-        >
-          {engaged ? (
-            <LhanaWaveVideo
-              replayKey={nod}
-              loop
-              className="h-full w-full rounded-full object-cover"
-            />
-          ) : (
-            <img
-              src={LHANA_POSES.avatar}
-              alt=""
-              loading="lazy"
-              width={768}
-              height={768}
-              className="h-full w-full object-cover"
-              style={{ objectPosition: "center 20%" }}
-            />
-          )}
-        </span>
-        <WaveBadge className="-left-1 -top-1 h-7 w-7 text-base" />
-      </span>
-    </Link>
-  );
 }
 
 export function LhanaWelcome({

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
   <!-- White background so icon fills the tab space -->
-  <rect width="512" height="512" rx="115" fill="white"/>
+  <rect width="512" height="512" rx="204.8" fill="white"/>
   <!-- C arc in Clario violet -->
   <path d="M 310 100 A 156 156 0 1 0 310 412" fill="none" stroke="#8B7CF6" stroke-width="52" stroke-linecap="round"/>
   <!-- Trend line in Clario violet -->

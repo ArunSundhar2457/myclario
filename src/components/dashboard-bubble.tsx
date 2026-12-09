@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { ArrowUp, Compass, MessageCircle, Pause, Play, X } from "lucide-react";
+import { ArrowUp, Compass, Pause, Play, X } from "lucide-react";
 import { useLanguage } from "./language-provider";
 import { Character, type Mood } from "./lhana-character";
 import "./lhana-bubble.css";
@@ -30,12 +30,18 @@ export function DashboardBubble() {
   const [arrived, setArrived] = useState(false);
   const field = useRef<HTMLInputElement>(null);
   const historyEnd = useRef<HTMLDivElement>(null);
-  const launch = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const restoreFocus = useRef(false);
   const { t } = useLanguage();
 
   useEffect(() => {
     const show = (event: Event) => {
-      setOpen(true);
+      const nav =
+        event.target instanceof HTMLElement && event.target.hasAttribute("data-lhana-entry");
+      const source = nav ? event.target : document.activeElement;
+      if (source instanceof HTMLElement) opener.current = source;
+      restoreFocus.current = true;
+      setOpen((current) => (nav ? !current : true));
       setReplay(null);
       const question = (event as CustomEvent<string | undefined>).detail;
       if (question) {
@@ -108,6 +114,7 @@ export function DashboardBubble() {
     if (!card || !start) return;
     setReplay(null);
     setOpen(false);
+    restoreFocus.current = false;
     card.scrollIntoView({ behavior: "instant", block: "center" });
     card.focus({ preventScroll: true });
     const box = card.getBoundingClientRect();
@@ -133,25 +140,10 @@ export function DashboardBubble() {
       : lines.length
         ? "reply"
         : "welcome";
-  const stageMood = replay ?? mood;
+  const stageMood = replay ?? (saved ? "celebrating" : mood);
   return (
     <div data-lh-paused={paused} className="lh-widget">
       <Dialog.Root open={open} onOpenChange={setOpen} modal={false}>
-        <Dialog.Trigger asChild>
-          <button
-            ref={launch}
-            type="button"
-            className="lh-launch"
-            aria-label={t("lhanaBubble.open")}
-            hidden={open || !!trip}
-          >
-            <span className="lh-launch-art">
-              <Character paused={paused} mood={saved ? "celebrating" : "welcome"} />
-            </span>
-            <span aria-live="polite">{saved ? t("lhanaBubble.saved") : t("nav.lhana")}</span>
-            <MessageCircle size={14} />
-          </button>
-        </Dialog.Trigger>
         <Dialog.Content
           className="lh-panel"
           aria-describedby={undefined}
@@ -160,10 +152,15 @@ export function DashboardBubble() {
             if (window.matchMedia("(min-width: 640px)").matches)
               field.current?.focus({ preventScroll: true });
           }}
+          onInteractOutside={(event) => {
+            if (event.target instanceof Element && event.target.closest("[data-lhana-entry]"))
+              event.preventDefault();
+            else restoreFocus.current = false;
+          }}
           onCloseAutoFocus={(e) => {
             e.preventDefault();
-            if (!trip && document.activeElement?.id !== "lh-balance")
-              launch.current?.focus({ preventScroll: true });
+            if (restoreFocus.current && opener.current?.isConnected)
+              opener.current.focus({ preventScroll: true });
           }}
         >
           <header className="lh-head">
@@ -257,6 +254,7 @@ export function DashboardBubble() {
                 className="lh-suggestion"
                 onClick={() => {
                   setOpen(false);
+                  restoreFocus.current = false;
                   window.dispatchEvent(new Event(LHANA_START_ENTRY));
                 }}
               >

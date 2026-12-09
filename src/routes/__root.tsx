@@ -114,20 +114,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       {
         property: "og:image",
-        content:
-          "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/36739f5f-6338-4688-8009-1fa7788c975d",
+        content: "https://myclario.lovable.app/icon-512.png",
       },
       {
         name: "twitter:image",
-        content:
-          "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/36739f5f-6338-4688-8009-1fa7788c975d",
+        content: "https://myclario.lovable.app/icon-512.png",
       },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "icon", href: "/clario-icon.svg", type: "image/svg+xml" },
-      { rel: "apple-touch-icon", href: "/clario-icon.svg" },
+      { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
