@@ -8,7 +8,9 @@ self.addEventListener("message", (event) => {
   }
 });
 self.addEventListener("install", async (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll([offlineFallbackPage, "/clario-icon.svg"])));
+  event.waitUntil(
+    caches.open(CACHE).then((cache) => cache.addAll([offlineFallbackPage, "/clario-icon.svg"])),
+  );
 });
 if (workbox.navigationPreload.isSupported()) {
   workbox.navigationPreload.enable();

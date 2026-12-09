@@ -205,9 +205,13 @@ function Header() {
     <header className="flex items-center justify-between gap-4 md:sticky md:top-0 md:z-10 md:bg-background/95 md:py-1 md:backdrop-blur">
       <div className="min-w-0">
         <p className="text-sm text-muted-foreground">{todayLabel()}</p>
-        <h1 className="mt-1 break-words font-display text-3xl font-semibold tracking-tight">{greeting}</h1>
+        <h1 className="mt-1 break-words font-display text-3xl font-semibold tracking-tight">
+          {greeting}
+        </h1>
       </div>
-      <div className="hidden shrink-0 md:block"><MonthControls /></div>
+      <div className="hidden shrink-0 md:block">
+        <MonthControls />
+      </div>
     </header>
   );
 }
