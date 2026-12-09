@@ -5,8 +5,8 @@
 - [x] Add private in-browser CSV and digital-PDF statement parsing.
 - [x] Add transaction review, editable fields, and a 500-row batch limit.
 - [x] Save reviewed entries through the authenticated transaction service.
-- [ ] Verify parser and batch tests, changed-file lint, typecheck, and preview build.
-- [ ] Verify signed-in import readback (blocked by user-managed Supabase auth).
+- [x] Verify parser and batch tests, lint, TypeScript, and the local production build.
+- [x] Verify signed-in import readback in a local browser using synthetic CSV and text-based PDF statements and a local test service. Checked edits, selected rows, an interrupted save and retry, the transactions list, and dashboard totals for the imported month.
 
 # Transactions usability
 

@@ -21,10 +21,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { CURRENCIES, rateFor, type Currency } from "@/lib/currency";
 import { useCurrency } from "@/components/currency-provider";
 import { useLanguage } from "@/components/language-provider";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/lib/categories";
-import { MAX_IMPORT_BATCH_SIZE } from "@/lib/importer/schema";
+import { MAX_IMPORT_BATCH_SIZE, toImportTransaction } from "@/lib/importer/schema";
 import { bulkCreateTransactions } from "@/lib/transactions.functions";
 import { parseStatementFile, type ParsedStatementRow } from "@/lib/importer/parser";
 
@@ -35,7 +36,7 @@ interface StatementImporterProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onFileSelect: (file: File | null) => void;
-  onImported: (range: { from: string; to: string }) => void;
+  onImported: (range: { from: string; to: string; kind?: ParsedStatementRow["kind"] }) => void;
 }
 
 function isValidRow(row: ParsedStatementRow): boolean {
@@ -52,13 +53,18 @@ export function StatementImporter({
   onImported,
 }: StatementImporterProps) {
   const { t, language } = useLanguage();
-  const { currency } = useCurrency();
+  const { rates } = useCurrency();
+  const [currency, setCurrency] = useState<Currency>("INR");
+  const [reviewKind, setReviewKind] = useState<"all" | ParsedStatementRow["kind"]>("all");
+  const conversion = rateFor(currency, rates);
+  const retryRate = useRef(1);
   const queryClient = useQueryClient();
   const bulkCreateFn = useServerFn(bulkCreateTransactions);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [rows, setRows] = useState<ParsedStatementRow[]>([]);
   const [skippedRows, setSkippedRows] = useState(0);
   const [parsing, setParsing] = useState(false);
+  const [retryPending, setRetryPending] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -67,6 +73,9 @@ export function StatementImporter({
     if (!open || !file) return;
     let active = true;
     setParsing(true);
+    setRetryPending(false);
+    setReviewKind("all");
+    setCurrency("INR");
     setError("");
     setNotice("");
     setRows([]);
@@ -74,12 +83,12 @@ export function StatementImporter({
 
     const extension = file.name.split(".").pop()?.toLowerCase();
     if (!extension || !["csv", "tsv", "txt", "pdf"].includes(extension)) {
-      setError(t("import.errorFileType"));
+      setError("import.errorFileType");
       setParsing(false);
       return;
     }
     if (file.size > MAX_FILE_BYTES) {
-      setError(t("import.errorFileSize"));
+      setError("import.errorFileSize");
       setParsing(false);
       return;
     }
@@ -100,7 +109,7 @@ export function StatementImporter({
       .catch((cause: unknown) => {
         if (!active) return;
         const message = cause instanceof Error ? cause.message : "";
-        setError(message.startsWith("import.") ? t(message) : t("import.errorCouldNotRead"));
+        setError(message.startsWith("import.") ? message : "import.errorCouldNotRead");
       })
       .finally(() => {
         if (active) setParsing(false);
@@ -109,10 +118,16 @@ export function StatementImporter({
     return () => {
       active = false;
     };
-  }, [file, open, t]);
+  }, [file, open]);
 
-  const validCount = useMemo(() => rows.filter(isValidRow).length, [rows]);
+  const selectable = rows.filter(
+    (row) => isValidRow(row) && (reviewKind === "all" || row.kind === reviewKind),
+  );
   const selectedRows = useMemo(() => rows.filter((row) => row.selected && isValidRow(row)), [rows]);
+  const visibleSelected = selectable.filter((row) => row.selected).length;
+  const fullSelection =
+    visibleSelected > 0 &&
+    (visibleSelected === selectable.length || selectedRows.length === MAX_IMPORT_BATCH_SIZE);
   const selectedIncome = selectedRows
     .filter((row) => row.kind === "income")
     .reduce((sum, row) => sum + (row.amount ?? 0), 0);
@@ -130,37 +145,30 @@ export function StatementImporter({
   }
 
   function selectValidRows() {
-    const allSelected = rows.filter(isValidRow).every((row) => row.selected);
-    if (allSelected && validCount > 0) {
-      setRows((current) => current.map((row) => ({ ...row, selected: false })));
-      return;
-    }
-
-    let remaining = MAX_IMPORT_BATCH_SIZE;
-    setRows((current) =>
-      current.map((row) => {
-        const selected = isValidRow(row) && remaining > 0;
-        if (selected) remaining -= 1;
-        return { ...row, selected };
+    const visibleIds = new Set(selectable.map((row) => row.id));
+    let slots = MAX_IMPORT_BATCH_SIZE - selectedRows.length;
+    setRows(
+      rows.map((row) => {
+        if (!visibleIds.has(row.id)) return row;
+        if (fullSelection) return { ...row, selected: false };
+        if (row.selected || slots <= 0) return row;
+        slots -= 1;
+        return { ...row, selected: true };
       }),
     );
   }
 
   async function importSelected() {
-    if (selectedRows.length === 0 || selectedRows.length > MAX_IMPORT_BATCH_SIZE) return;
+    if (saving || selectedRows.length === 0 || selectedRows.length > MAX_IMPORT_BATCH_SIZE) return;
+    if (!retryPending) retryRate.current = conversion.rate;
     setSaving(true);
     try {
       const response = await bulkCreateFn({
         data: {
-          transactions: selectedRows.map((row) => ({
-            kind: row.kind,
-            amount: row.amount ?? 0,
-            category: row.category,
-            description: row.description || null,
-            occurred_on: row.occurredOn,
-          })),
+          transactions: selectedRows.map((row) => toImportTransaction(row, retryRate.current)),
         },
       });
+      setRetryPending(false);
       const importedIds = new Set(selectedRows.map((row) => row.id));
       const dates = selectedRows.map((row) => row.occurredOn).sort();
       const firstDate = dates[0];
@@ -170,21 +178,36 @@ export function StatementImporter({
       setRows((current) => current.filter((row) => !importedIds.has(row.id)));
       setNotice(t("import.moreRows", { count: Math.max(0, rows.length - response.imported) }));
       toast.success(t("import.success", { count: response.imported }));
-      onImported({ from: firstDate, to: lastDate });
+      const kind = selectedRows.every((row) => row.kind === selectedRows[0].kind)
+        ? selectedRows[0].kind
+        : undefined;
+      onImported({ from: firstDate, to: lastDate, kind });
       void queryClient.invalidateQueries();
 
       if (rows.length === response.imported) {
         onOpenChange(false);
         onFileSelect(null);
       }
-    } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : t("import.errorCouldNotRead"));
+    } catch {
+      setRetryPending(true);
+      void queryClient.invalidateQueries();
+      toast.error(t("import.errorSave"));
     } finally {
       setSaving(false);
     }
   }
 
-  const importDisabled = parsing || saving || selectedRows.length === 0;
+  const importDisabled =
+    parsing ||
+    saving ||
+    selectedRows.length === 0 ||
+    (!retryPending &&
+      (conversion.currency !== currency ||
+        selectedRows.some((row) => (row.amount ?? 0) / conversion.rate < 0.005)));
+  const dates = rows
+    .map((row) => row.occurredOn)
+    .filter(Boolean)
+    .sort();
 
   return (
     <>
@@ -209,6 +232,7 @@ export function StatementImporter({
       <Dialog
         open={open}
         onOpenChange={(nextOpen) => {
+          if (saving) return;
           onOpenChange(nextOpen);
           if (!nextOpen) onFileSelect(null);
         }}
@@ -234,7 +258,7 @@ export function StatementImporter({
               role="alert"
               className="space-y-3 rounded-md border border-destructive/40 bg-destructive/5 p-4 text-sm"
             >
-              <p>{error}</p>
+              <p>{t(error)}</p>
               {file?.name.toLowerCase().endsWith(".pdf") && (
                 <p className="text-muted-foreground">{t("import.pdfScanHint")}</p>
               )}
@@ -253,6 +277,44 @@ export function StatementImporter({
                 <Summary label={t("import.income")} value={formatter.format(selectedIncome)} />
               </div>
 
+              <div className="flex flex-wrap items-center gap-3 text-sm">
+                <label>
+                  {t("import.statementCurrency")}{" "}
+                  <select
+                    aria-label={t("import.statementCurrency")}
+                    value={currency}
+                    disabled={saving || retryPending}
+                    onChange={(event) => setCurrency(event.target.value as Currency)}
+                  >
+                    {CURRENCIES.map((code) => (
+                      <option
+                        key={code}
+                        value={code}
+                        disabled={rateFor(code, rates).currency !== code}
+                      >
+                        {code}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {t("import.type")}{" "}
+                  <select
+                    aria-label={t("import.type")}
+                    value={reviewKind}
+                    onChange={(event) => setReviewKind(event.target.value as typeof reviewKind)}
+                  >
+                    <option value="all">{t("import.allRows")}</option>
+                    <option value="expense">{t("import.expenses")}</option>
+                    <option value="income">{t("import.income")}</option>
+                  </select>
+                </label>
+                {dates.length > 0 && (
+                  <span>
+                    {t("import.date")}: {dates[0]} – {dates[dates.length - 1]}
+                  </span>
+                )}
+              </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs text-muted-foreground">
                   {t("import.selectionLimit", { count: MAX_IMPORT_BATCH_SIZE })}
@@ -262,14 +324,22 @@ export function StatementImporter({
                   variant="ghost"
                   size="sm"
                   onClick={selectValidRows}
-                  disabled={validCount === 0}
+                  disabled={
+                    selectable.length === 0 ||
+                    saving ||
+                    retryPending ||
+                    (visibleSelected === 0 && selectedRows.length >= MAX_IMPORT_BATCH_SIZE)
+                  }
                 >
-                  {rows.filter(isValidRow).every((row) => row.selected) && validCount > 0
-                    ? t("import.deselectAll")
-                    : t("import.selectValid")}
+                  {fullSelection ? t("import.deselectAll") : t("import.selectValid")}
                 </Button>
               </div>
 
+              {retryPending && (
+                <p role="alert" className="text-sm text-destructive">
+                  {t("import.errorSave")}
+                </p>
+              )}
               {notice && (
                 <p role="status" className="text-sm text-success">
                   {notice}
@@ -302,6 +372,7 @@ export function StatementImporter({
                   </thead>
                   <tbody>
                     {rows.map((row, index) => {
+                      if (reviewKind !== "all" && row.kind !== reviewKind) return null;
                       const valid = isValidRow(row);
                       const categories =
                         row.kind === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
@@ -310,7 +381,12 @@ export function StatementImporter({
                           <td className="p-2 pt-4">
                             <Checkbox
                               checked={row.selected}
-                              disabled={!valid || saving}
+                              disabled={
+                                !valid ||
+                                saving ||
+                                retryPending ||
+                                (!row.selected && selectedRows.length >= MAX_IMPORT_BATCH_SIZE)
+                              }
                               aria-label={`${t("import.include")} ${index + 1}`}
                               onCheckedChange={(checked) =>
                                 updateRow(row.id, { selected: checked === true })
@@ -319,6 +395,7 @@ export function StatementImporter({
                           </td>
                           <td className="p-2">
                             <Input
+                              disabled={saving || retryPending}
                               type="date"
                               value={row.occurredOn}
                               aria-label={`${t("import.date")} ${index + 1}`}
@@ -331,6 +408,7 @@ export function StatementImporter({
                           </td>
                           <td className="p-2">
                             <Input
+                              disabled={saving || retryPending}
                               value={row.description}
                               aria-label={`${t("import.descriptionColumn")} ${index + 1}`}
                               onChange={(event) =>
@@ -342,6 +420,7 @@ export function StatementImporter({
                           </td>
                           <td className="p-2">
                             <Select
+                              disabled={saving || retryPending}
                               value={row.kind}
                               onValueChange={(value) =>
                                 updateRow(row.id, {
@@ -361,6 +440,7 @@ export function StatementImporter({
                           </td>
                           <td className="p-2">
                             <Input
+                              disabled={saving || retryPending}
                               type="number"
                               min="0.01"
                               step="any"
@@ -378,6 +458,7 @@ export function StatementImporter({
                           </td>
                           <td className="p-2">
                             <Select
+                              disabled={saving || retryPending}
                               value={
                                 categories.some((category) => category === row.category)
                                   ? row.category

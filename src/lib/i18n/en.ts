@@ -80,6 +80,8 @@ export const en: Record<string, string> = {
   "transactions.next": "Next",
 
   // Statement import
+  "import.statementCurrency": "Statement currency",
+  "import.allRows": "All rows",
   "import.title": "Review statement",
   "import.description":
     "Check the detected entries and make any corrections before they are added.",
@@ -104,7 +106,8 @@ export const en: Record<string, string> = {
   "import.moreRows": "{count} rows remain to review or import.",
   "import.partial":
     "Imported {count} rows before a later batch failed. Review the remaining rows before retrying.",
-  "import.errorSave": "The transactions could not be saved. Your review is still here; try again.",
+  "import.errorSave":
+    "The save was interrupted. Retry this selection to finish without counting any row twice.",
   "import.errorFileType": "Choose a CSV, TSV, text, or PDF statement.",
   "import.errorFileSize": "This file is too large. Choose a file under 15 MB.",
   "import.errorEmpty": "This file appears to be empty.",

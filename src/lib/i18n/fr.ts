@@ -80,6 +80,8 @@ export const fr: Record<string, string> = {
   "transactions.next": "Suivant",
 
   // Import de relevé
+  "import.statementCurrency": "Devise du relevé",
+  "import.allRows": "Toutes les lignes",
   "import.title": "Vérifier le relevé",
   "import.description": "Vérifie les opérations détectées et corrige-les avant de les ajouter.",
   "import.pickFile": "Choisir un fichier",
@@ -104,7 +106,7 @@ export const fr: Record<string, string> = {
   "import.partial":
     "{count} lignes ont été importées avant l'échec d'un lot suivant. Vérifie les lignes restantes avant de réessayer.",
   "import.errorSave":
-    "Impossible d'enregistrer les transactions. Ta vérification est toujours là ; réessaie.",
+    "L’enregistrement a été interrompu. Réessayez avec la même sélection pour que chaque ligne ne soit comptée qu’une fois.",
   "import.errorFileType": "Choisis un relevé CSV, TSV, texte ou PDF.",
   "import.errorFileSize": "Le fichier est trop volumineux. Choisis un fichier de moins de 15 Mo.",
   "import.errorEmpty": "Ce fichier semble vide.",
