@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 
@@ -12,6 +12,21 @@ export function CookieBanner() {
     if (!window.localStorage.getItem(KEY)) setVisible(true);
   }, []);
 
+  const banner = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!visible || !banner.current) return;
+    const el = banner.current;
+    const sync = () =>
+      document.documentElement.style.setProperty("--consent-height", el.offsetHeight + "px");
+    sync();
+    const observer = new ResizeObserver(sync);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.removeProperty("--consent-height");
+    };
+  }, [visible]);
+
   function choose(v: "accepted" | "declined") {
     try {
       window.localStorage.setItem(KEY, v);
@@ -24,7 +39,7 @@ export function CookieBanner() {
   if (!visible) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-[60] px-3 pb-3">
+    <div ref={banner} className="fixed inset-x-0 bottom-0 z-[60] px-3 pb-3">
       <div className="mx-auto flex max-w-3xl flex-col gap-3 rounded-xl border border-border bg-background/95 p-4 shadow-lg backdrop-blur sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">
           We use cookies to improve your experience. Read our{" "}

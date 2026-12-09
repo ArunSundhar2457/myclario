@@ -1,6 +1,10 @@
+import { budgetCategoryLabel } from "@/lib/i18n";
+import { BudgetChat } from "@/components/budget-chat";
+import { DashboardBubble } from "@/components/dashboard-bubble";
+import { openDashboardLhana, LHANA_START_ENTRY } from "@/lib/dashboard-lhana";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState, type ReactNode } from "react";
+import { useQuery, useMutation, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { motion } from "motion/react";
 import {
@@ -17,9 +21,8 @@ import {
 import {
   TrendingUp,
   TrendingDown,
-  Sparkles,
+  RotateCcw,
   CheckCircle2,
-  Circle,
   AlertTriangle,
   Pencil,
 } from "lucide-react";
@@ -39,6 +42,8 @@ import {
   getBudgetAlerts,
   getTodayTodos,
 } from "@/lib/dashboard.functions";
+import { AddTransactionSheet } from "@/routes/_authenticated/transactions";
+import { currentMonth } from "@/lib/month";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -52,17 +57,54 @@ import {
 import { toast } from "sonner";
 import { LhanaAvatar } from "@/components/lhana";
 
+function QueryContent<T>({
+  query,
+  errorText,
+  children,
+}: {
+  query: UseQueryResult<T>;
+  errorText: string;
+  children: (data: T) => ReactNode;
+}) {
+  const { t } = useLanguage();
+  if (query.data !== undefined) return children(query.data);
+  if (query.isError && !query.isFetching) {
+    return (
+      <div className="mt-4 space-y-2">
+        <p role="alert" className="text-sm text-muted-foreground">
+          {errorText}
+        </p>
+        <Button
+          size="sm"
+          variant="outline"
+          className="rounded-full"
+          onClick={() => void query.refetch()}
+        >
+          <RotateCcw aria-hidden="true" />
+          {t("dashboard.retry")}
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <div role="status" className="mt-4">
+      <span className="sr-only">{t("dashboard.loading")}</span>
+      <Skeleton className="h-14 w-full" />
+    </div>
+  );
+}
+
 function WhyAskLhana() {
   const { t } = useLanguage();
   return (
-    <Link
-      to="/lhana"
-      search={{ q: "What does my daily briefing mean for me today?" }}
+    <button
+      type="button"
+      onClick={() => openDashboardLhana(t("lhanaBubble.briefingQuestion"))}
       className="inline-flex items-center gap-2 rounded-full border border-lhana/30 bg-lhana-soft px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-lhana/60"
     >
       <LhanaAvatar size={20} />
       {t("lhana.why")}
-    </Link>
+    </button>
   );
 }
 
@@ -110,36 +152,39 @@ function Dashboard() {
   // Bento command center: deliberate visual weights, single-column on mobile.
   const cell = "[&>section]:h-full";
   return (
-    <div className="space-y-5">
-      <Header />
-      <div className="grid auto-rows-min gap-4 lg:grid-cols-6">
-        <div className={`lg:col-span-4 ${cell}`}>
-          <MoneyPulse currency={currency} selectedMonth={selectedMonth} />
-        </div>
-        <div className={`lg:col-span-2 ${cell}`}>
-          <BriefingCard
-            monthLabelText={monthLabel(selectedMonth)}
-            month={selectedMonth}
-            currency={currency}
-            rate={rate}
-            language={language}
-            today={today}
-          />
-        </div>
-        <div className={`lg:col-span-4 ${cell}`}>
-          <SpendingTrendCard currency={currency} selectedMonth={selectedMonth} today={today} />
-        </div>
-        <div className={`lg:col-span-2 ${cell}`}>
-          <CategoryDonutCard selectedMonth={selectedMonth} currency={currency} />
-        </div>
-        <div className={`lg:col-span-3 ${cell}`}>
-          <BudgetAlertStrip currency={currency} selectedMonth={selectedMonth} />
-        </div>
-        <div className={`lg:col-span-3 ${cell}`}>
-          <TasksCard today={today} />
+    <>
+      <div className="space-y-5">
+        <Header />
+        <div className="grid auto-rows-min gap-4 lg:grid-cols-6">
+          <div className={`lg:col-span-4 ${cell}`}>
+            <MoneyPulse currency={currency} selectedMonth={selectedMonth} />
+          </div>
+          <div className={`lg:col-span-2 ${cell}`}>
+            <BriefingCard
+              monthLabelText={monthLabel(selectedMonth)}
+              currency={currency}
+              month={selectedMonth}
+              rate={rate}
+              language={language}
+              today={today}
+            />
+          </div>
+          <div className={`lg:col-span-4 ${cell}`}>
+            <SpendingTrendCard today={today} currency={currency} selectedMonth={selectedMonth} />
+          </div>
+          <div className={`lg:col-span-2 ${cell}`}>
+            <CategoryDonutCard selectedMonth={selectedMonth} currency={currency} />
+          </div>
+          <div className={`lg:col-span-3 ${cell}`}>
+            <BudgetAlertStrip currency={currency} selectedMonth={selectedMonth} />
+          </div>
+          <div className={`lg:col-span-3 ${cell}`}>
+            <TasksCard today={today} />
+          </div>
         </div>
       </div>
-    </div>
+      <DashboardBubble />
+    </>
   );
 }
 
@@ -169,10 +214,9 @@ type SnapshotCardProps = {
   icon: React.ComponentType<{ className?: string }>;
   tone: "primary" | "success" | "destructive" | "accent";
   delay: number;
-  loading?: boolean;
 };
 
-function SnapshotCard({ label, value, icon: Icon, tone, delay, loading }: SnapshotCardProps) {
+function SnapshotCard({ label, value, icon: Icon, tone, delay }: SnapshotCardProps) {
   const toneBg: Record<SnapshotCardProps["tone"], string> = {
     primary: "bg-primary-soft text-primary",
     success: "bg-[color-mix(in_oklab,var(--success)_18%,var(--background))] text-success",
@@ -195,34 +239,36 @@ function SnapshotCard({ label, value, icon: Icon, tone, delay, loading }: Snapsh
           <Icon className="h-4 w-4" />
         </span>
       </div>
-      {loading ? (
-        <Skeleton className="mt-3 h-8 w-24" />
-      ) : (
-        <div className="mt-3 font-display text-2xl font-semibold tabular-nums tracking-tight">
-          {value}
-        </div>
-      )}
+
+      <div className="mt-3 font-display text-2xl font-semibold tabular-nums tracking-tight">
+        {value}
+      </div>
     </motion.div>
   );
 }
 
 /** Dominant bento tile: the month's headline figures, balance first. */
-function MoneyPulse({ selectedMonth }: { currency: Currency; selectedMonth: string }) {
+function MoneyPulse({ selectedMonth, currency }: { currency: Currency; selectedMonth: string }) {
   const [range, setRange] = useState<Range>("month");
   const { fmt } = useCurrency();
   const { t } = useLanguage();
+  const [adding, setAdding] = useState(false);
+  useEffect(() => {
+    const begin = () => setAdding(true);
+    window.addEventListener(LHANA_START_ENTRY, begin);
+    return () => window.removeEventListener(LHANA_START_ENTRY, begin);
+  }, []);
   const snapshotFn = useServerFn(getSnapshot);
-  const { data, isLoading } = useQuery({
+  const query = useQuery({
     queryKey: ["snapshot", range, selectedMonth],
     queryFn: () => snapshotFn({ data: { range, month: selectedMonth } }),
   });
 
-  const income = data?.income ?? 0;
-  const spent = data?.spent ?? 0;
-  const balance = data?.balance ?? 0;
-
   return (
     <motion.section
+      id="lh-balance"
+      tabIndex={-1}
+      aria-label={t("dashboard.balance")}
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
@@ -233,49 +279,89 @@ function MoneyPulse({ selectedMonth }: { currency: Currency; selectedMonth: stri
           <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
             {t("dashboard.balance")}
           </p>
-          <p className="text-xs text-muted-foreground">{monthLabel(selectedMonth)}</p>
+          <p className="text-xs text-muted-foreground">
+            {range === "month" ? monthLabel(selectedMonth) : t("dashboard.allTime")}
+          </p>
         </div>
         <Select value={range} onValueChange={(v) => setRange(v as Range)}>
           <SelectTrigger className="h-8 w-[130px] rounded-full border-border/60 bg-card/70 text-xs text-muted-foreground">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="month">This Month</SelectItem>
-            <SelectItem value="all">All Time</SelectItem>
+            <SelectItem value="month">{t("lhana.card.thisMonth")}</SelectItem>
+            <SelectItem value="all">{t("dashboard.allTime")}</SelectItem>
           </SelectContent>
         </Select>
       </div>
 
-      {isLoading ? (
-        <Skeleton className="mt-4 h-14 w-56" />
-      ) : (
-        <p
-          className={`mt-3 font-display text-4xl font-bold tabular-nums tracking-tight md:text-5xl ${
-            balance >= 0 ? "text-foreground" : "text-destructive"
-          }`}
-        >
-          {fmt(balance)}
-        </p>
-      )}
+      <QueryContent query={query} errorText={t("dashboard.transactionsError")}>
+        {(data) =>
+          data.hasEntries ? (
+            <>
+              <p
+                className={`mt-3 font-display text-4xl font-bold tabular-nums tracking-tight md:text-5xl ${
+                  data.balance >= 0 ? "text-foreground" : "text-destructive"
+                }`}
+              >
+                {fmt(data.balance)}
+              </p>
 
-      <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <SnapshotCard
-          label={t("dashboard.income")}
-          value={fmt(income)}
-          icon={TrendingUp}
-          tone="success"
-          delay={0.05}
-          loading={isLoading}
+              <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <SnapshotCard
+                  label={t("dashboard.income")}
+                  value={fmt(data.income)}
+                  icon={TrendingUp}
+                  tone="success"
+                  delay={0.05}
+                />
+                <SnapshotCard
+                  label={t("dashboard.spent")}
+                  value={fmt(data.spent)}
+                  icon={TrendingDown}
+                  tone="destructive"
+                  delay={0.1}
+                />
+              </div>
+            </>
+          ) : (
+            <div className="mt-5 flex items-start gap-3">
+              <button
+                type="button"
+                aria-label={t("lhanaBubble.dashboardChat")}
+                className="self-start rounded-full transition-transform hover:-rotate-6"
+                onClick={() => openDashboardLhana()}
+              >
+                <LhanaAvatar pose="welcome" size={40} />
+              </button>
+              <div>
+                <p className="font-display text-lg font-semibold">
+                  {t(range === "all" ? "dashboard.emptyAll" : "dashboard.emptyMonth")}
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {t("dashboard.firstEntryHint")}
+                </p>
+                <Button size="sm" className="mt-3 rounded-full" onClick={() => setAdding(true)}>
+                  {t("dashboard.firstExpense")}
+                </Button>
+              </div>
+            </div>
+          )
+        }
+      </QueryContent>
+      {adding && (
+        <AddTransactionSheet
+          open
+          onOpenChange={setAdding}
+          defaultKind="expense"
+          defaultDate={
+            range === "month" && selectedMonth !== currentMonth()
+              ? selectedMonth + "-01"
+              : undefined
+          }
+          currency={currency}
+          editing={null}
         />
-        <SnapshotCard
-          label={t("dashboard.spent")}
-          value={fmt(spent)}
-          icon={TrendingDown}
-          tone="destructive"
-          delay={0.1}
-          loading={isLoading}
-        />
-      </div>
+      )}
     </motion.section>
   );
 }
@@ -287,56 +373,65 @@ function BudgetAlertStrip({
   currency: Currency;
   selectedMonth: string;
 }) {
+  const { t, language } = useLanguage();
   const fn = useServerFn(getBudgetAlerts);
   const { fmt } = useCurrency();
-  const { data, isLoading } = useQuery({
+  const query = useQuery({
     queryKey: ["budget-alerts", selectedMonth],
     queryFn: () => fn({ data: { month: selectedMonth } }),
   });
 
-  if (isLoading) return null;
-  const alerts = data ?? [];
-  if (alerts.length === 0) {
-    return (
-      <motion.section
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35 }}
-        className="rounded-3xl border border-border bg-card p-5 shadow-card"
-      >
-        <div className="flex items-center gap-2 text-success">
-          <CheckCircle2 className="h-4 w-4" />
-          <span className="text-sm font-medium text-foreground">You're on track this month.</span>
-        </div>
-      </motion.section>
-    );
-  }
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35 }}
-      className="rounded-3xl border border-border bg-card p-5 shadow-card"
-    >
-      <div className="flex items-center gap-2 text-destructive">
-        <AlertTriangle className="h-4 w-4" />
-        <span className="text-xs font-semibold uppercase tracking-wide">Budget alerts</span>
-      </div>
-      <ul className="mt-3 flex flex-wrap gap-2">
-        {alerts.map((b) => (
-          <li
-            key={b.id}
-            className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs"
-          >
-            <span className="font-medium text-foreground">{b.category}</span>
-            <span className="ml-2 text-destructive">{Math.round(b.percent_used)}% used</span>
-            <span className="ml-2 tabular-nums text-muted-foreground">
-              {fmt(b.spent)} / {fmt(b.monthly_limit)}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </motion.section>
+    <section className="rounded-3xl border border-border bg-card p-5 shadow-card">
+      <h2 className="font-display text-lg font-semibold tracking-tight">{t("budgets.title")}</h2>
+      <QueryContent query={query} errorText={t("dashboard.budgetsError")}>
+        {(budgets) =>
+          budgets.length === 0 ? (
+            <div className="mt-3">
+              <p className="text-sm text-muted-foreground">{t("dashboard.emptyBudget")}</p>
+              <Button asChild size="sm" variant="outline" className="mt-2 rounded-full">
+                <Link to="/budgets">{t("dashboard.addBudget")}</Link>
+              </Button>
+            </div>
+          ) : (
+            <ul className="mt-3 divide-y divide-border">
+              {budgets.map((b) => {
+                const label = budgetCategoryLabel(language, b.category);
+                return (
+                  <li key={b.id} className="py-3">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <span className="font-semibold">{label}</span>
+                      {b.percent_used >= 80 && (
+                        <span className="flex items-center gap-1 text-xs font-medium text-destructive">
+                          <AlertTriangle size={14} aria-hidden="true" />
+                          {t("budgetChat.percent", { percent: Math.round(b.percent_used) })}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {b.spent === 0
+                        ? t("budgetChat.empty", { category: label.toLocaleLowerCase(language) })
+                        : t(b.spent > b.monthly_limit ? "budgetChat.over" : "budgetChat.summary", {
+                            category: label,
+                            spent: fmt(b.spent),
+                            limit: fmt(b.monthly_limit),
+                            difference: fmt(Math.abs(b.monthly_limit - b.spent)),
+                          })}
+                    </p>
+                    <BudgetChat
+                      month={selectedMonth}
+                      category={b.category}
+                      spent={b.spent}
+                      limit={b.monthly_limit}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          )
+        }
+      </QueryContent>
+    </section>
   );
 }
 
@@ -355,8 +450,9 @@ function BriefingCard({
   language: "en" | "de" | "es" | "fr";
   today: string;
 }) {
+  const { t } = useLanguage();
   const briefingFn = useServerFn(getDailyBriefing);
-  const { data, isLoading } = useQuery({
+  const query = useQuery({
     queryKey: ["daily-briefing", monthLabelText, month, currency, rate, language, today],
     queryFn: () =>
       briefingFn({ data: { monthLabel: monthLabelText, month, currency, rate, language, today } }),
@@ -371,27 +467,30 @@ function BriefingCard({
       className="rounded-3xl border border-lhana/25 bg-gradient-to-br from-lhana-soft to-card p-5 shadow-card"
     >
       <div className="flex items-center gap-2.5">
-        <LhanaAvatar size={32} />
+        <button
+          type="button"
+          aria-label={t("lhanaBubble.briefingChat")}
+          className="rounded-full"
+          onClick={() => openDashboardLhana()}
+        >
+          <LhanaAvatar size={32} />
+        </button>
         <span className="text-xs font-semibold uppercase tracking-wide text-lhana">
           AI Daily Briefing
         </span>
       </div>
-      {isLoading || !data ? (
-        <div className="mt-3 space-y-2">
-          <Skeleton className="h-5 w-1/2" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-3/4" />
-        </div>
-      ) : (
-        <div className="mt-3 space-y-2">
-          <p className="font-display text-xl font-semibold tracking-tight">{data.greeting}</p>
-          <p className="text-sm leading-relaxed text-foreground/90">{data.insight}</p>
-          <p className="text-sm font-medium text-primary">→ {data.nudge}</p>
-          <div className="pt-1">
-            <WhyAskLhana />
+      <QueryContent query={query} errorText={t("dashboard.briefingError")}>
+        {(data) => (
+          <div className="mt-3 space-y-2">
+            <p className="font-display text-xl font-semibold tracking-tight">{data.greeting}</p>
+            <p className="text-sm leading-relaxed text-foreground/90">{data.insight}</p>
+            <p className="text-sm font-medium text-primary">→ {data.nudge}</p>
+            <div className="pt-1">
+              <WhyAskLhana />
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </QueryContent>
     </motion.section>
   );
 }
@@ -404,7 +503,7 @@ function TasksCard({ today: todayIso }: { today: string }) {
   const [editing, setEditing] = useState<TodoRow | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const todoQueryKey = ["today-todos", todayIso] as const;
-  const { data, isLoading } = useQuery({
+  const query = useQuery({
     queryKey: todoQueryKey,
     queryFn: () => listFn({ data: { today: todayIso } }),
   });
@@ -434,8 +533,6 @@ function TasksCard({ today: todayIso }: { today: string }) {
     onSettled: () => queryClient.invalidateQueries({ queryKey: todoQueryKey }),
   });
 
-  const rows = data?.rows ?? [];
-  const total = data?.total ?? 0;
   const today = new Date(`${todayIso}T00:00:00`);
   const y = today.getFullYear();
   const m = today.getMonth() + 1;
@@ -455,65 +552,70 @@ function TasksCard({ today: todayIso }: { today: string }) {
           <Link to="/planner">{t("dashboard.viewAll")}</Link>
         </Button>
       </div>
-      {isLoading ? (
-        <div className="mt-3 space-y-2">
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-10 w-full" />
-          ))}
-        </div>
-      ) : rows.length === 0 ? (
-        <div className="mt-4 flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border py-8 text-center">
-          <Circle className="h-6 w-6 text-muted-foreground" />
-          <p className="text-sm text-muted-foreground">{t("dashboard.noTasks")}</p>
-        </div>
-      ) : (
-        <>
-          <ul className="mt-3 divide-y divide-border">
-            {rows.map((t) => (
-              <li key={t.id} className="flex items-center gap-3 py-2.5">
-                <Checkbox
-                  checked={t.is_completed}
-                  onCheckedChange={(c) => mutate.mutate({ id: t.id, is_completed: c === true })}
-                />
-                <span
-                  className={
-                    t.is_completed
-                      ? "flex-1 text-sm text-muted-foreground line-through"
-                      : "flex-1 text-sm text-foreground"
-                  }
-                >
-                  {t.title}
-                </span>
-                {t.is_completed && <CheckCircle2 className="h-4 w-4 text-success" />}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditing({
-                      id: t.id,
-                      title: t.title,
-                      notes: t.notes ?? null,
-                      is_completed: t.is_completed,
-                      priority: t.priority,
-                      due_date: t.due_date ?? todayIso,
-                      due_time: t.due_time ?? null,
-                    });
-                    setSheetOpen(true);
-                  }}
-                  className="rounded-md p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
-                  aria-label="Edit task"
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                </button>
-              </li>
-            ))}
-          </ul>
-          {total > rows.length && (
-            <p className="mt-3 text-xs text-muted-foreground">
-              +{total - rows.length} more due today
-            </p>
-          )}
-        </>
-      )}
+      <QueryContent query={query} errorText={t("dashboard.tasksError")}>
+        {({ rows, total }) =>
+          rows.length === 0 ? (
+            <div className="mt-4 space-y-2 rounded-xl border border-dashed border-border p-4">
+              <p className="text-sm text-muted-foreground">{t("dashboard.noTasks")}</p>
+              <Button
+                size="sm"
+                variant="outline"
+                className="rounded-full"
+                onClick={() => setSheetOpen(true)}
+              >
+                {t("planner.addTask")}
+              </Button>
+            </div>
+          ) : (
+            <>
+              <ul className="mt-3 divide-y divide-border">
+                {rows.map((t) => (
+                  <li key={t.id} className="flex items-center gap-3 py-2.5">
+                    <Checkbox
+                      checked={t.is_completed}
+                      onCheckedChange={(c) => mutate.mutate({ id: t.id, is_completed: c === true })}
+                    />
+                    <span
+                      className={
+                        t.is_completed
+                          ? "flex-1 text-sm text-muted-foreground line-through"
+                          : "flex-1 text-sm text-foreground"
+                      }
+                    >
+                      {t.title}
+                    </span>
+                    {t.is_completed && <CheckCircle2 className="h-4 w-4 text-success" />}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditing({
+                          id: t.id,
+                          title: t.title,
+                          notes: t.notes ?? null,
+                          is_completed: t.is_completed,
+                          priority: t.priority,
+                          due_date: t.due_date ?? todayIso,
+                          due_time: t.due_time ?? null,
+                        });
+                        setSheetOpen(true);
+                      }}
+                      className="rounded-md p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
+                      aria-label="Edit task"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {total > rows.length && (
+                <p className="mt-3 text-xs text-muted-foreground">
+                  +{total - rows.length} more due today
+                </p>
+              )}
+            </>
+          )
+        }
+      </QueryContent>
       <AddTaskSheet
         open={sheetOpen}
         onOpenChange={(v) => {
@@ -541,11 +643,10 @@ function SpendingTrendCard({
   const fn = useServerFn(getSpendingTrend);
   const { fmt } = useCurrency();
   const { t } = useLanguage();
-  const { data, isLoading } = useQuery({
+  const query = useQuery({
     queryKey: ["spending-trend", selectedMonth, today],
     queryFn: () => fn({ data: { month: selectedMonth, today } }),
   });
-  const chartData = data ?? [];
 
   return (
     <motion.section
@@ -573,61 +674,65 @@ function SpendingTrendCard({
           </span>
         </div>
       </div>
-      <div className="mt-4 h-56">
-        {isLoading ? (
-          <Skeleton className="h-full w-full" />
-        ) : (
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-              <defs>
-                <linearGradient id="spendFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--destructive)" stopOpacity={0.35} />
-                  <stop offset="100%" stopColor="var(--destructive)" stopOpacity={0.02} />
-                </linearGradient>
-                <linearGradient id="incomeFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--success)" stopOpacity={0.3} />
-                  <stop offset="100%" stopColor="var(--success)" stopOpacity={0.02} />
-                </linearGradient>
-              </defs>
-              <XAxis
-                dataKey="date"
-                tickLine={false}
-                axisLine={false}
-                tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
-                tickFormatter={(v: string) => {
-                  const [, m, d] = v.split("-");
-                  return `${m}/${d}`;
-                }}
-                minTickGap={24}
-              />
-              <YAxis hide />
-              <Tooltip
-                contentStyle={{
-                  background: "var(--popover)",
-                  border: "1px solid var(--border)",
-                  borderRadius: 8,
-                  fontSize: 12,
-                }}
-                formatter={(v: number) => fmt(v)}
-              />
-              <Area
-                type="monotone"
-                dataKey="income"
-                stroke="var(--success)"
-                strokeWidth={2}
-                fill="url(#incomeFill)"
-              />
-              <Area
-                type="monotone"
-                dataKey="spent"
-                stroke="var(--destructive)"
-                strokeWidth={2}
-                fill="url(#spendFill)"
-              />
-            </AreaChart>
-          </ResponsiveContainer>
-        )}
-      </div>
+      <QueryContent query={query} errorText={t("dashboard.trendError")}>
+        {(chartData) =>
+          chartData.length === 0 ? (
+            <p className="mt-4 text-sm text-muted-foreground">{t("dashboard.emptyTrend")}</p>
+          ) : (
+            <div className="mt-4 h-56">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="spendFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="var(--destructive)" stopOpacity={0.35} />
+                      <stop offset="100%" stopColor="var(--destructive)" stopOpacity={0.02} />
+                    </linearGradient>
+                    <linearGradient id="incomeFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="var(--success)" stopOpacity={0.3} />
+                      <stop offset="100%" stopColor="var(--success)" stopOpacity={0.02} />
+                    </linearGradient>
+                  </defs>
+                  <XAxis
+                    dataKey="date"
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+                    tickFormatter={(v: string) => {
+                      const [, m, d] = v.split("-");
+                      return `${m}/${d}`;
+                    }}
+                    minTickGap={24}
+                  />
+                  <YAxis hide />
+                  <Tooltip
+                    contentStyle={{
+                      background: "var(--popover)",
+                      border: "1px solid var(--border)",
+                      borderRadius: 8,
+                      fontSize: 12,
+                    }}
+                    formatter={(v: number) => fmt(v)}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="income"
+                    stroke="var(--success)"
+                    strokeWidth={2}
+                    fill="url(#incomeFill)"
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="spent"
+                    stroke="var(--destructive)"
+                    strokeWidth={2}
+                    fill="url(#spendFill)"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          )
+        }
+      </QueryContent>
     </motion.section>
   );
 }
@@ -650,12 +755,10 @@ function CategoryDonutCard({
   const fn = useServerFn(getCategoryBreakdown);
   const { fmt } = useCurrency();
   const { t } = useLanguage();
-  const { data, isLoading } = useQuery({
+  const query = useQuery({
     queryKey: ["category-breakdown", selectedMonth],
     queryFn: () => fn({ data: { month: selectedMonth } }),
   });
-  const rows = data ?? [];
-  const hasData = rows.length > 0;
 
   return (
     <motion.section
@@ -668,45 +771,42 @@ function CategoryDonutCard({
         {t("dashboard.byCategory")}
       </h2>
       <p className="text-xs text-muted-foreground">{monthLabel(selectedMonth)}</p>
-      <div className="mt-4 h-56">
-        {isLoading ? (
-          <Skeleton className="h-full w-full" />
-        ) : (
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Pie
-                data={hasData ? rows : [{ category: t("dashboard.noDataYet"), total: 1 }]}
-                dataKey="total"
-                nameKey="category"
-                innerRadius={48}
-                outerRadius={75}
-                stroke="none"
-              >
-                {(hasData ? rows : [{ category: "empty", total: 1 }]).map((_, i) => (
-                  <Cell
-                    key={i}
-                    fill={hasData ? DONUT_COLORS[i % DONUT_COLORS.length] : "var(--muted)"}
+      <QueryContent query={query} errorText={t("dashboard.categoryError")}>
+        {(rows) =>
+          rows.length === 0 ? (
+            <p className="mt-4 text-sm text-muted-foreground">{t("dashboard.emptyCategory")}</p>
+          ) : (
+            <div className="mt-4 h-56">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={rows}
+                    dataKey="total"
+                    nameKey="category"
+                    innerRadius={48}
+                    outerRadius={75}
+                    stroke="none"
+                  >
+                    {rows.map((_, i) => (
+                      <Cell key={i} fill={DONUT_COLORS[i % DONUT_COLORS.length]} />
+                    ))}
+                  </Pie>
+
+                  <Tooltip
+                    contentStyle={{
+                      background: "var(--popover)",
+                      border: "1px solid var(--border)",
+                      borderRadius: 8,
+                      fontSize: 12,
+                    }}
+                    formatter={(v: number) => fmt(v)}
                   />
-                ))}
-              </Pie>
-              {hasData && (
-                <Tooltip
-                  contentStyle={{
-                    background: "var(--popover)",
-                    border: "1px solid var(--border)",
-                    borderRadius: 8,
-                    fontSize: 12,
-                  }}
-                  formatter={(v: number) => fmt(v)}
-                />
-              )}
-            </PieChart>
-          </ResponsiveContainer>
-        )}
-      </div>
-      {!isLoading && !hasData && (
-        <p className="text-center text-xs text-muted-foreground">{t("dashboard.noCategoryData")}</p>
-      )}
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          )
+        }
+      </QueryContent>
     </motion.section>
   );
 }

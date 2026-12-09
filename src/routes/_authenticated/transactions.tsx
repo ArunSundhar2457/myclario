@@ -1,3 +1,4 @@
+import { LHANA_ENTRY_SAVED } from "@/lib/dashboard-lhana";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -660,16 +661,18 @@ const formSchema = z.object({
   recurrence: z.enum(["daily", "weekly", "monthly"]).nullable(),
 });
 
-function AddTransactionSheet({
+export function AddTransactionSheet({
   open,
   onOpenChange,
   defaultKind,
+  defaultDate,
   currency,
   editing,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   defaultKind: Kind;
+  defaultDate?: string;
   currency: Currency;
   editing: TxRow | null;
 }) {
@@ -700,13 +703,13 @@ function AddTransactionSheet({
         setAmount("");
         setCategory("");
         setDescription("");
-        setDate(new Date());
+        setDate(defaultDate ? new Date(defaultDate + "T00:00:00") : new Date());
         setRecurring(false);
         setRecurrence("monthly");
       }
       setErrors({});
     }
-  }, [open, defaultKind, editing]);
+  }, [open, defaultKind, defaultDate, editing]);
 
   const cats = kind === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
 
@@ -724,6 +727,16 @@ function AddTransactionSheet({
     onError: (e: Error) => toast.error(e.message),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["transactions"] }),
     onSuccess: () => {
+      for (const key of [
+        "snapshot",
+        "spending-trend",
+        "category-breakdown",
+        "budget-alerts",
+        "budgets",
+      ]) {
+        void queryClient.invalidateQueries({ queryKey: [key] });
+      }
+      if (!isEdit) window.dispatchEvent(new Event(LHANA_ENTRY_SAVED));
       toast.success(isEdit ? "Updated" : "Saved");
       onOpenChange(false);
     },

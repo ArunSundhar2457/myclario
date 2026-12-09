@@ -25,7 +25,7 @@ export const getSnapshot = createServerFn({ method: "POST" })
     if (error) throw error;
     const income = Number(rows?.[0]?.income ?? 0);
     const spent = Number(rows?.[0]?.spent ?? 0);
-    return { income, spent, balance: income - spent };
+    return { income, spent, balance: income - spent, hasEntries: income > 0 || spent > 0 };
   });
 
 export const getSpendingTrend = createServerFn({ method: "POST" })
@@ -52,6 +52,8 @@ export const getSpendingTrend = createServerFn({ method: "POST" })
       p_to: iso(endExclusive),
     });
     if (error) throw error;
+
+    if (!dayRows?.some((row) => Number(row.income) > 0 || Number(row.spent) > 0)) return [];
 
     const byDay: Record<string, { income: number; spent: number }> = {};
     for (let i = 0; i < days; i++) {
@@ -104,21 +106,21 @@ export const getBudgetAlerts = createServerFn({ method: "POST" })
     for (const r of exp.data ?? []) {
       spentByCat[r.category] = Number(r.total);
     }
-    return (budgets.data ?? [])
-      .map((b) => {
-        const spent = spentByCat[b.category] ?? 0;
-        const limit = Number(b.monthly_limit);
-        const percent_used = limit > 0 ? (spent / limit) * 100 : 0;
-        return {
-          id: b.id,
-          category: b.category,
-          monthly_limit: limit,
-          spent,
-          percent_used,
-        };
-      })
-      .filter((b) => b.percent_used >= 80)
-      .sort((a, b) => b.percent_used - a.percent_used);
+    const summaries = (budgets.data ?? []).map((b) => {
+      const spent = spentByCat[b.category] ?? 0;
+      const limit = Number(b.monthly_limit);
+      const percent_used = limit > 0 ? (spent / limit) * 100 : 0;
+      return {
+        id: b.id,
+        category: b.category,
+        monthly_limit: limit,
+        spent,
+        percent_used,
+      };
+    });
+    return summaries.sort(
+      (a, b) => b.percent_used - a.percent_used || a.category.localeCompare(b.category),
+    );
   });
 
 export const getTodayTodos = createServerFn({ method: "GET" })

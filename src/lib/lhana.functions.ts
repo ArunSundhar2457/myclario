@@ -5,7 +5,7 @@ import { z } from "zod";
 import { MONTH_REGEX, monthBounds } from "./month";
 import { callGemini } from "./ai/gemini.server";
 import { consumeAiUsage } from "./ai/usage.server";
-import { translate, type Language } from "./i18n";
+import { budgetCategoryLabel, translate, type Language } from "./i18n";
 import {
   buildCards,
   buildContextBlock,
@@ -70,6 +70,7 @@ const messageSchema = z.object({
 
 const inputSchema = z.object({
   message: z.string().trim().min(1).max(500),
+  budgetCategory: z.string().min(1).max(128).optional(),
   history: z.array(messageSchema).max(12).default([]),
   currency: currencySchema.default("INR"),
   rate: z.number().positive().finite().default(1),
@@ -113,35 +114,45 @@ export const askLhana = createServerFn({ method: "POST" })
     const prevYm = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, "0")}`;
     const prevBounds = monthBounds(prevYm);
 
+    const category = data.budgetCategory;
+    const monthExpenses = supabase
+      .from("expenses")
+      .select("category, amount")
+      .gte("occurred_on", first)
+      .lt("occurred_on", nextFirst);
+    const monthBudgets = supabase
+      .from("budgets")
+      .select("category, monthly_limit")
+      .eq("month", monthDate);
     const [expRes, incRes, budRes, prevExpRes, prevIncRes, recentRes] = await Promise.all([
-      supabase
-        .from("expenses")
-        .select("category, amount")
-        .gte("occurred_on", first)
-        .lt("occurred_on", nextFirst),
-      supabase
-        .from("income")
-        .select("amount")
-        .gte("occurred_on", first)
-        .lt("occurred_on", nextFirst),
-      needs.budgets
-        ? supabase.from("budgets").select("category, monthly_limit").eq("month", monthDate)
-        : Promise.resolve({ data: [], error: null } as const),
-      needs.previousMonth
+      category ? monthExpenses.eq("category", category) : monthExpenses,
+      category
+        ? Promise.resolve({ data: [], error: null } as const)
+        : supabase
+            .from("income")
+            .select("amount")
+            .gte("occurred_on", first)
+            .lt("occurred_on", nextFirst),
+      category
+        ? monthBudgets.eq("category", category)
+        : needs.budgets
+          ? monthBudgets
+          : Promise.resolve({ data: [], error: null } as const),
+      !category && needs.previousMonth
         ? supabase
             .from("expenses")
             .select("amount")
             .gte("occurred_on", prevBounds.first)
             .lt("occurred_on", prevBounds.nextFirst)
         : Promise.resolve({ data: [], error: null } as const),
-      needs.previousMonth
+      !category && needs.previousMonth
         ? supabase
             .from("income")
             .select("amount")
             .gte("occurred_on", prevBounds.first)
             .lt("occurred_on", prevBounds.nextFirst)
         : Promise.resolve({ data: [], error: null } as const),
-      needs.recent
+      !category && needs.recent
         ? supabase
             .from("expenses")
             .select("category, amount, description, occurred_on")
@@ -217,13 +228,44 @@ export const askLhana = createServerFn({ method: "POST" })
       leftAfter: tr("lhana.card.leftAfter"),
     };
 
-    const cards = buildCards(facts, intents, fmt, data.message, cardLabels);
-    const fallbackAnswer = deterministicAnswer(facts, fmt, {
-      noData: tr("lhana.fallbackNoData"),
-      summary: tr("lhana.fallbackSummary"),
-      unavailable: tr("lhana.error"),
-    });
-    const contextBlock = buildContextBlock(facts, intents, fmt, data.message);
+    const cards = category ? [] : buildCards(facts, intents, fmt, data.message, cardLabels);
+    const focusedBudget = category
+      ? facts.budgets.find((b) => b.category === normalizeCat(category))
+      : undefined;
+    if (category && !focusedBudget) return { ok: false, error: "unavailable" };
+    const label = category ? budgetCategoryLabel(lang, category) : "";
+    const budgetSummary = focusedBudget
+      ? translate(
+          lang,
+          focusedBudget.spent > focusedBudget.limit ? "budgetChat.over" : "budgetChat.summary",
+          {
+            category: label,
+            spent: fmt(focusedBudget.spent),
+            limit: fmt(focusedBudget.limit),
+            difference: fmt(Math.abs(focusedBudget.limit - focusedBudget.spent)),
+          },
+        )
+      : undefined;
+    const mathExplanation =
+      focusedBudget && data.message === tr("budgetChat.how")
+        ? translate(lang, "budgetChat.math", {
+            category: label,
+            limit: fmt(focusedBudget.limit),
+            spent: fmt(focusedBudget.spent),
+            result: fmt(focusedBudget.limit - focusedBudget.spent),
+          })
+        : undefined;
+    const fallbackAnswer =
+      mathExplanation ??
+      budgetSummary ??
+      deterministicAnswer(facts, fmt, {
+        noData: tr("lhana.fallbackNoData"),
+        summary: tr("lhana.fallbackSummary"),
+        unavailable: tr("lhana.error"),
+      });
+    const contextBlock = budgetSummary
+      ? `Opened from the selected category budget card for ${monthLabel}. ${budgetSummary} The limit minus logged expenses in this category gives the amount left. Answer about this card. Only category totals are available here; for individual purchases direct the person to the spending list.`
+      : buildContextBlock(facts, intents, fmt, data.message);
 
     // ---- Exactly one Gemini generation call ----
     const system = `You are Lhana, Clario's AI money buddy — the user's sarcastic, funny, tough-love bro.

@@ -1,3 +1,4 @@
+import { openDashboardLhana } from "@/lib/dashboard-lhana";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Home,
@@ -160,7 +161,16 @@ function Sidebar({ onOpenSettings }: { onOpenSettings: () => void }) {
             </button>
           );
         })}
-        <Link to="/lhana" className="mt-3 block">
+        <Link
+          to="/lhana"
+          onClick={(e) => {
+            if (pathname === "/dashboard" && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+              e.preventDefault();
+              openDashboardLhana();
+            }
+          }}
+          className="mt-3 block"
+        >
           <span
             className={cn(
               "flex items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-semibold transition-all hover:shadow-elevated",
@@ -283,6 +293,7 @@ function BottomNav() {
 function LhanaFab() {
   const { t } = useLanguage();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  if (pathname === "/dashboard") return null;
   if (pathname === "/lhana") return null;
   return <LhanaLauncher label={t("nav.lhana")} />;
 }

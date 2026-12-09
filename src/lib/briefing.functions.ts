@@ -96,7 +96,9 @@ export const getDailyBriefing = createServerFn({ method: "POST" })
     const fallback = BRIEFING_FALLBACKS[data.language](openTodos ?? 0);
 
     // Without real figures the model would have to invent them, so skip the AI.
-    if (totals.error || cats.error) return fallback;
+    if (todos.error) throw todos.error;
+    if (totals.error) throw totals.error;
+    if (cats.error) throw cats.error;
 
     const income = Number(totals.data?.[0]?.income ?? 0);
     const spent = Number(totals.data?.[0]?.spent ?? 0);

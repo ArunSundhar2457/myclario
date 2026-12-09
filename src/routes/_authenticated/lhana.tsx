@@ -1,30 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { useServerFn } from "@tanstack/react-start";
 import { Send, X } from "lucide-react";
-import { askLhana } from "@/lib/lhana.functions";
-import type { LhanaCard } from "@/lib/lhana.logic";
-import { useCurrency } from "@/components/currency-provider";
 import { useLanguage } from "@/components/language-provider";
-import { useAppStore } from "@/lib/app-store";
-import {
-  LhanaBudgetCard,
-  LhanaComparisonCard,
-  LhanaMessage,
-  LhanaMetricCard,
-  LhanaPromptChip,
-  LhanaThinking,
-  LhanaTransactionsCard,
-  LhanaWelcome,
-} from "@/components/lhana";
+import { LhanaMessage, LhanaPromptChip, LhanaThinking, LhanaWelcome } from "@/components/lhana";
 import { Button } from "@/components/ui/button";
 
-type Msg = {
-  role: "user" | "assistant";
-  text: string;
-  cards?: LhanaCard[];
-  tone?: "normal" | "error" | "stopped" | "degraded";
-};
+import { useLhanaChat } from "@/hooks/use-lhana-chat";
+import { LhanaCards } from "@/components/lhana-cards";
 
 const searchSchema = (search: Record<string, unknown>): { q?: string } => ({
   q: typeof search.q === "string" && search.q.trim() ? search.q.trim().slice(0, 500) : undefined,
@@ -52,72 +34,13 @@ export const Route = createFileRoute("/_authenticated/lhana")({
   component: LhanaPage,
 });
 
-/** Deterministic, server-computed result cards. The model never supplies figures. */
-function CardGrid({ cards }: { cards: LhanaCard[] }) {
-  const { t } = useLanguage();
-  if (cards.length === 0) return null;
-  return (
-    <div className="mt-3 grid gap-3 sm:grid-cols-2">
-      {cards.map((card, i) => {
-        switch (card.type) {
-          case "metric":
-            return (
-              <LhanaMetricCard
-                key={i}
-                label={card.label}
-                value={card.value}
-                {...(card.hint ? { hint: card.hint } : {})}
-                tone={card.tone ?? "default"}
-              />
-            );
-          case "comparison":
-            return (
-              <LhanaComparisonCard
-                key={i}
-                label={card.label}
-                currentLabel={card.currentLabel}
-                currentValue={card.currentValue}
-                previousLabel={card.previousLabel}
-                previousValue={card.previousValue}
-                deltaText={card.deltaText}
-                tone={card.tone}
-              />
-            );
-          case "budget":
-            return (
-              <LhanaBudgetCard
-                key={i}
-                category={card.category}
-                spent={card.spent}
-                limit={card.limit}
-                percentUsed={card.percentUsed}
-                usedLabel={t("lhana.card.used")}
-                tone={card.tone}
-              />
-            );
-          case "transactions":
-            return <LhanaTransactionsCard key={i} title={card.title} items={card.items} />;
-          default:
-            return null;
-        }
-      })}
-    </div>
-  );
-}
-
 function LhanaPage() {
-  const { t, language } = useLanguage();
-  const { currency, rate } = useCurrency();
-  const { selectedMonth } = useAppStore();
+  const { t } = useLanguage();
   const { q } = Route.useSearch();
-  const ask = useServerFn(askLhana);
-
-  const [messages, setMessages] = useState<Msg[]>([]);
+  const { messages, pending, send, cancel } = useLhanaChat();
   const [input, setInput] = useState("");
-  const [pending, setPending] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const abortRef = useRef<AbortController | null>(null);
   const prefilled = useRef(false);
 
   const prompts = [
@@ -135,81 +58,16 @@ function LhanaPage() {
     inputRef.current?.focus();
   }, [pending]);
 
-  // Abort any in-flight request if the user leaves the page.
-  useEffect(() => () => abortRef.current?.abort(), []);
-
-  async function send(raw: string) {
-    const text = raw.trim();
-    if (!text || pending) return;
-    const next: Msg[] = [...messages, { role: "user", text }];
-    setMessages(next);
-    setInput("");
-    setPending(true);
-
-    const controller = new AbortController();
-    abortRef.current = controller;
-
-    try {
-      const res = await ask({
-        signal: controller.signal,
-        data: {
-          message: text,
-          history: next.slice(-13, -1).map((m) => ({ role: m.role, text: m.text })),
-          currency,
-          rate,
-          month: selectedMonth,
-          language,
-        },
-      });
-      if (res.ok) {
-        setMessages([
-          ...next,
-          {
-            role: "assistant",
-            text: res.reply,
-            cards: res.cards,
-            tone: res.degraded ? "degraded" : "normal",
-          },
-        ]);
-      } else {
-        const key =
-          res.error === "quota"
-            ? "lhana.limitQuota"
-            : res.error === "cooldown"
-              ? "lhana.limitCooldown"
-              : "lhana.error";
-        setMessages([...next, { role: "assistant", text: t(key), tone: "error" }]);
-      }
-    } catch (err) {
-      // A real abort: the request was cancelled end-to-end, so say exactly that.
-      const aborted = controller.signal.aborted || (err as Error)?.name === "AbortError";
-      setMessages([
-        ...next,
-        {
-          role: "assistant",
-          text: aborted ? t("lhana.stopped") : t("lhana.error"),
-          tone: aborted ? "stopped" : "error",
-        },
-      ]);
-    } finally {
-      if (abortRef.current === controller) abortRef.current = null;
-      setPending(false);
-    }
-  }
-
-  /** Real cancellation: aborts the HTTP request, which aborts the Gemini call server-side. */
-  function cancel() {
-    abortRef.current?.abort();
-  }
-
   // Prefill from "Why? Ask Lhana" links — send once, never persist.
   useEffect(() => {
-    if (q && !prefilled.current) {
+    if (!q || prefilled.current) return;
+    // Wait for mounting to settle before starting a cancellable request.
+    const timer = window.setTimeout(() => {
       prefilled.current = true;
       void send(q);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q]);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [q, send]);
 
   return (
     <div className="mx-auto flex h-[calc(100dvh-11rem)] max-w-3xl flex-col md:h-[calc(100dvh-7rem)]">
@@ -257,7 +115,7 @@ function LhanaPage() {
                 </LhanaMessage>
                 {m.role === "assistant" && m.cards && m.cards.length > 0 && (
                   <div className="pl-[46px]">
-                    <CardGrid cards={m.cards} />
+                    <LhanaCards cards={m.cards} />
                   </div>
                 )}
               </div>
@@ -271,7 +129,10 @@ function LhanaPage() {
         className="mt-3 flex items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          void send(input);
+          if (input.trim() && !pending) {
+            void send(input);
+            setInput("");
+          }
         }}
       >
         <textarea
@@ -281,7 +142,10 @@ function LhanaPage() {
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
-              void send(input);
+              if (input.trim() && !pending) {
+                void send(input);
+                setInput("");
+              }
             }
           }}
           placeholder={t("lhana.placeholder")}

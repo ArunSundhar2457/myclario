@@ -26,6 +26,7 @@ import {
   updateBudget,
   deleteBudget,
 } from "@/lib/budgets.functions";
+import { BudgetChat } from "@/components/budget-chat";
 import { useLanguage } from "@/components/language-provider";
 
 export const Route = createFileRoute("/_authenticated/budgets")({
@@ -374,6 +375,7 @@ function BudgetCard({
         of {fmt(limit)} · {Math.round(pct)}%
       </p>
 
+      <BudgetChat category={category} month={selectedMonth} spent={spent} limit={limit} />
       <div className="mt-4 flex justify-end gap-1">
         <Button variant="ghost" size="sm" onClick={onEdit}>
           <Pencil className="mr-1 h-4 w-4" /> {t("budgets.edit")}
