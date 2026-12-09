@@ -25,3 +25,7 @@ export function translate(
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v));
   return s;
 }
+
+export function budgetCategoryLabel(lang: Language, category: string): string {
+  return DICTS[lang]?.["budgetCategory." + category] ?? category;
+}
