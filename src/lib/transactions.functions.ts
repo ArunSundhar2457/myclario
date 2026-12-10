@@ -4,7 +4,10 @@ import { z } from "zod";
 import { fetchAllRows } from "./paginate";
 import { dateString } from "./month";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "./categories";
-import { bulkImportSchema } from "./importer/schema";
+import { bulkImportSchema, statementOriginalSchema } from "./importer/schema";
+
+import { identityDigest, sourceIdentity } from "./importer/identity";
+import type { SavedEntry } from "./importer/review";
 
 const kindSchema = z.enum(["income", "expense"]);
 const recurrenceSchema = z.enum(["daily", "weekly", "monthly"]).nullable().optional();
@@ -30,9 +33,12 @@ export const listTransactions = createServerFn({ method: "GET" })
     const table = tableFor(data.kind);
     let q = context.supabase
       .from(table)
-      .select("id, amount, category, description, occurred_on, is_recurring, recurrence", {
-        count: "exact",
-      })
+      .select(
+        "id, amount, category, description, occurred_on, is_recurring, recurrence, statement_source",
+        {
+          count: "exact",
+        },
+      )
       .order("occurred_on", { ascending: false })
       .order("created_at", { ascending: false });
     if (data.from) q = q.gte("occurred_on", data.from);
@@ -45,9 +51,97 @@ export const listTransactions = createServerFn({ method: "GET" })
     const { data: rows, error, count } = await q.range(fromIdx, toIdx);
     if (error) throw error;
     return {
-      rows: (rows ?? []).map((r) => ({ ...r, amount: Number(r.amount) })),
+      rows: (rows ?? []).map((r) => ({
+        ...r,
+        amount: Number(r.amount),
+        statement_source: statementOriginalSchema.safeParse(r.statement_source).data ?? null,
+      })),
       total: count ?? 0,
     };
+  });
+
+export const listStatementHistory = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        dates: z.array(dateString).min(1).max(2000),
+        keys: z
+          .array(z.string().regex(/^[a-f0-9]{64}$/))
+          .max(2000)
+          .optional(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const dates = [...new Set(data.dates)];
+    const result = await Promise.all(
+      (["expense", "income"] as const).map(async (kind) => {
+        const entries = new Map<string, SavedEntry>();
+        const query = () =>
+          context.supabase
+            .from(tableFor(kind))
+            .select("id, occurred_on, amount, description, statement_source")
+            .eq("user_id", context.userId)
+            .order("id");
+        type HistoryRow = {
+          id: string;
+          occurred_on: string;
+          amount: number;
+          description: string | null;
+          statement_source: unknown;
+        };
+        function add(row: HistoryRow) {
+          const source = statementOriginalSchema.safeParse(row.statement_source).data;
+          entries.set(row.id, {
+            id: row.id,
+            kind,
+            occurred_on: row.occurred_on,
+            amount: Number(row.amount),
+            description: row.description,
+            statement_source: source
+              ? { account: source.account, reference: source.reference }
+              : null,
+          });
+        }
+        for (let start = 0; start < dates.length; start += 60) {
+          const days = dates.slice(start, start + 60);
+          (
+            await fetchAllRows((from, to) => query().in("occurred_on", days).range(from, to))
+          ).forEach(add);
+        }
+        const keys = new Set(data.keys);
+        const list = [...keys];
+        for (let start = 0; start < list.length; start += 40) {
+          (
+            await fetchAllRows((from, to) =>
+              query()
+                .in("statement_source->>match_key", list.slice(start, start + 40))
+                .range(from, to),
+            )
+          ).forEach(add);
+        }
+        // Early local imports already have original details but predate the lookup key.
+        if (keys.size) {
+          const legacy = await fetchAllRows((from, to) =>
+            query()
+              .is("statement_source->>match_key", null)
+              .not("statement_source->>reference", "is", null)
+              .not("statement_source->>account", "is", null)
+              .range(from, to),
+          );
+          for (const row of legacy) {
+            if (entries.has(row.id)) continue;
+            const identity = sourceIdentity(
+              statementOriginalSchema.safeParse(row.statement_source).data,
+            );
+            if (identity && keys.has(await identityDigest(identity))) add(row);
+          }
+        }
+        return [...entries.values()];
+      }),
+    );
+    return result.flat();
   });
 
 const createSchema = z.object({
@@ -99,18 +193,26 @@ export const bulkCreateTransactions = createServerFn({ method: "POST" })
     let imported = 0;
     for (const kind of ["expense", "income"] as const) {
       const table = tableFor(kind);
-      const rows = data.transactions
-        .filter((transaction) => transaction.kind === kind)
-        .map((transaction) => ({
-          id: transaction.clientId,
-          user_id: context.userId,
-          amount: transaction.amount,
-          category: transaction.category,
-          description: transaction.description,
-          occurred_on: transaction.occurred_on,
-          is_recurring: false,
-          recurrence: null,
-        }));
+      const rows = await Promise.all(
+        data.transactions
+          .filter((transaction) => transaction.kind === kind)
+          .map(async (transaction) => {
+            const identity = sourceIdentity(transaction.statement_source);
+            return {
+              id: transaction.clientId,
+              statement_source: identity
+                ? { ...transaction.statement_source!, match_key: await identityDigest(identity) }
+                : transaction.statement_source,
+              user_id: context.userId,
+              amount: transaction.amount,
+              category: transaction.category,
+              description: transaction.description,
+              occurred_on: transaction.occurred_on,
+              is_recurring: false,
+              recurrence: null,
+            };
+          }),
+      );
 
       for (let start = 0; start < rows.length; start += 50) {
         const batch = rows.slice(start, start + 50);

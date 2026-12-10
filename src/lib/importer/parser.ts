@@ -10,6 +10,16 @@ export interface ParsedStatementRow {
   kind: ImportedKind;
   category: string;
   selected: boolean;
+  bookedCurrency: string | null;
+  original: StatementOriginal;
+  usesBookedCurrency: boolean;
+}
+
+export interface StatementOriginal {
+  amount: number | null;
+  currency: string | null;
+  account: string | null;
+  reference: string | null;
 }
 
 export interface StatementParseResult {
@@ -17,9 +27,71 @@ export interface StatementParseResult {
   skippedRows: number;
 }
 
-type Column = "date" | "description" | "debit" | "credit" | "amount" | "kind" | "category";
+type Column =
+  | "date"
+  | "description"
+  | "debit"
+  | "credit"
+  | "amount"
+  | "kind"
+  | "category"
+  | "currency"
+  | "account"
+  | "reference"
+  | "originalAmount"
+  | "originalCurrency";
 
 const HEADER_ALIASES: Record<Column, string[]> = {
+  currency: [
+    "currency",
+    "transaction currency",
+    "currency code",
+    "account currency",
+    "billing currency",
+    "booked currency",
+    "wahrung",
+    "devise",
+    "moneda",
+  ],
+  account: [
+    "account",
+    "account name",
+    "source account",
+    "account number",
+    "account id",
+    "cuenta",
+    "compte",
+    "konto",
+  ],
+  reference: [
+    "reference",
+    "ref",
+    "bank ref",
+    "reference no",
+    "bank reference",
+    "transaction reference",
+    "transaction id",
+    "reference number",
+    "utr",
+    "rrn",
+    "referenz",
+    "referencia",
+    "reference bancaire",
+  ],
+  originalAmount: [
+    "original amount",
+    "foreign amount",
+    "montant d origine",
+    "importe original",
+    "originalbetrag",
+  ],
+  originalCurrency: [
+    "original currency",
+    "foreign currency",
+    "devise d origine",
+    "moneda original",
+    "originalwahrung",
+  ],
   date: [
     "date",
     "transaction date",
@@ -242,16 +314,32 @@ function headerColumns(cells: string[]) {
   const names = cells.map(normalize);
   for (const column of Object.keys(HEADER_ALIASES) as Column[]) {
     const aliases = HEADER_ALIASES[column];
-    const index = names.findIndex((name) => {
-      if (aliases.includes(name)) return true;
-      // Do not mistake a "Value Date" or "Debit / Credit" heading for an amount.
-      if (HEADER_ALIASES.date.includes(name) || HEADER_ALIASES.kind.includes(name)) return false;
-      return aliases.some((alias) => name.startsWith(alias + " ") || name.endsWith(" " + alias));
-    });
+    const exact = names.findIndex((name) => aliases.includes(name));
+    const index =
+      exact >= 0
+        ? exact
+        : names.findIndex((name) => {
+            if (Object.values(HEADER_ALIASES).some((other) => other.includes(name))) return false;
+            if (
+              ["currency", "originalCurrency", "originalAmount", "account", "reference"].includes(
+                column,
+              )
+            )
+              return false;
+            // Do not mistake a "Value Date" or "Debit / Credit" heading for an amount.
+            if (HEADER_ALIASES.date.includes(name) || HEADER_ALIASES.kind.includes(name))
+              return false;
+            return aliases.some(
+              (alias) => name.startsWith(alias + " ") || name.endsWith(" " + alias),
+            );
+          });
     if (index >= 0) columns[column] = index;
   }
   return columns.date !== undefined &&
-    (columns.amount !== undefined || columns.debit !== undefined || columns.credit !== undefined)
+    (columns.amount !== undefined ||
+      columns.debit !== undefined ||
+      columns.credit !== undefined ||
+      columns.originalAmount !== undefined)
     ? columns
     : null;
 }
@@ -349,6 +437,23 @@ function readCell(row: string[], index: number | undefined): string {
   return index === undefined ? "" : (row[index] ?? "").trim();
 }
 
+const currencyCodes = new Set<string>(
+  typeof Intl.supportedValuesOf === "function"
+    ? Intl.supportedValuesOf("currency")
+    : ["EUR", "GBP", "INR", "USD"],
+);
+
+function moneyCurrency(value: string): string | null {
+  const code = value
+    .toUpperCase()
+    .match(/[A-Z]+/g)
+    ?.find((word) => currencyCodes.has(word));
+  return (
+    code ??
+    (value.includes("₹") ? "INR" : value.includes("€") ? "EUR" : value.includes("£") ? "GBP" : null)
+  );
+}
+
 function parseKind(value: string, signedAmount: number | null): ImportedKind {
   const normalized = normalize(value);
   if (INCOME_WORDS.has(normalized)) return "income";
@@ -397,7 +502,10 @@ function parseStatementRows(rows: string[][]): StatementParseResult {
     const rawCategory = readCell(row, columns.category);
     const debit = parseStatementAmount(readCell(row, columns.debit));
     const credit = parseStatementAmount(readCell(row, columns.credit));
-    const signedAmount = parseStatementAmount(readCell(row, columns.amount));
+    const originalOnly =
+      columns.amount === undefined && columns.debit === undefined && columns.credit === undefined;
+    const amountColumn = originalOnly ? columns.originalAmount : columns.amount;
+    const signedAmount = parseStatementAmount(readCell(row, amountColumn));
 
     let kind = parseKind(rawKind, signedAmount);
     let amount: number | null = null;
@@ -418,7 +526,37 @@ function parseStatementRows(rows: string[][]): StatementParseResult {
       return;
     }
 
+    const bookedColumn =
+      columns.debit !== undefined || columns.credit !== undefined
+        ? kind === "income"
+          ? columns.credit
+          : columns.debit
+        : amountColumn;
+    const bookedText = readCell(row, bookedColumn);
+    const currencyText =
+      (originalOnly ? readCell(row, columns.originalCurrency) : "") ||
+      readCell(row, columns.currency);
+    const bookedCurrency =
+      (currencyText ? (moneyCurrency(currencyText) ?? currencyText.toUpperCase()) : null) ??
+      moneyCurrency(bookedText) ??
+      moneyCurrency(readCell(rows[headerIndex], bookedColumn));
+    const originalText = readCell(row, columns.originalAmount);
+    const explicitCurrency = readCell(row, columns.originalCurrency).toUpperCase();
+    const originalCurrency =
+      (explicitCurrency ? (moneyCurrency(explicitCurrency) ?? explicitCurrency) : null) ??
+      moneyCurrency(originalText);
+    const separate = !originalOnly && Boolean(originalText || originalCurrency);
+    const sourceAmount = separate ? parseStatementAmount(originalText) : amount;
     parsedRows.push({
+      bookedCurrency,
+      usesBookedCurrency: !separate,
+      original: {
+        amount:
+          sourceAmount === null ? null : (kind === "expense" ? -1 : 1) * Math.abs(sourceAmount),
+        currency: separate ? originalCurrency : bookedCurrency,
+        account: readCell(row, columns.account) || null,
+        reference: readCell(row, columns.reference) || null,
+      },
       id: crypto.randomUUID(),
       occurredOn,
       description,

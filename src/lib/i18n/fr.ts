@@ -80,8 +80,31 @@ export const fr: Record<string, string> = {
   "transactions.next": "Suivant",
 
   // Import de relevé
+  "import.originalDetails": "Détails du relevé",
+  "import.originalAmount": "Montant d’origine",
+  "import.originalCurrency": "Devise d’origine",
+  "import.sourceAccount": "Compte source",
+  "import.bankReference": "Référence bancaire",
+  "import.notProvided": "Absent du relevé",
+  "import.chooseCurrency": "Choisir la devise",
+  "import.missingRate":
+    "Choisissez la devise des lignes sans devise. Vous pouvez décocher les lignes sans taux de change.",
   "import.statementCurrency": "Devise du relevé",
   "import.allRows": "Toutes les lignes",
+  "import.referenceMatch":
+    "Le compte et la référence bancaire correspondent à un paiement enregistré",
+  "import.referenceHelp":
+    "Cette ligne est décochée. Cochez-la uniquement pour conserver les deux paiements.",
+  "import.sameDescription": "Même date, même montant et même description qu’un paiement enregistré",
+  "import.matchTitle": "Ressemble à un paiement enregistré",
+  "import.matchHelp":
+    "Comparez avec l’opération enregistrée. Laissez la ligne décochée pour l’ignorer ou cochez Inclure pour conserver les deux.",
+  "import.matchLoading": "Vérification des opérations enregistrées…",
+  "import.matchError":
+    "Impossible de vérifier les opérations enregistrées. Votre sélection est conservée.",
+  "import.matchRetry": "Réessayer",
+  "import.noDescription": "Sans description",
+  "import.useMerchant": "Utiliser {name} · {category}",
   "import.title": "Vérifier le relevé",
   "import.description": "Vérifie les opérations détectées et corrige-les avant de les ajouter.",
   "import.pickFile": "Choisir un fichier",

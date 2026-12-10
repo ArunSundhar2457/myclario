@@ -79,8 +79,29 @@ export const es: Record<string, string> = {
   "transactions.next": "Siguiente",
 
   // Importación de extractos
+  "import.originalDetails": "Detalles del extracto",
+  "import.originalAmount": "Importe original",
+  "import.originalCurrency": "Moneda original",
+  "import.sourceAccount": "Cuenta de origen",
+  "import.bankReference": "Referencia bancaria",
+  "import.notProvided": "No figura en el extracto",
+  "import.chooseCurrency": "Elegir moneda",
+  "import.missingRate":
+    "Elige la moneda para las filas que no la indiquen. Puedes desmarcar las filas sin tipo de cambio.",
   "import.statementCurrency": "Moneda del extracto",
   "import.allRows": "Todas las filas",
+  "import.referenceMatch": "La cuenta y la referencia bancaria coinciden con un pago guardado",
+  "import.referenceHelp": "La fila está desmarcada. Márcala solo si quieres conservar ambos pagos.",
+  "import.sameDescription": "Misma fecha, importe y descripción que un pago guardado",
+  "import.matchTitle": "Se parece a un pago guardado",
+  "import.matchHelp":
+    "Compara el movimiento guardado. Deja la fila sin marcar para omitirla o marca Incluir para conservar ambos.",
+  "import.matchLoading": "Comprobando los movimientos guardados…",
+  "import.matchError":
+    "No se pudieron comprobar los movimientos guardados. Tu revisión sigue aquí.",
+  "import.matchRetry": "Reintentar",
+  "import.noDescription": "Sin descripción",
+  "import.useMerchant": "Usar {name} · {category}",
   "import.title": "Revisar extracto",
   "import.description": "Revisa los movimientos detectados y corrígelos antes de añadirlos.",
   "import.pickFile": "Elegir archivo",

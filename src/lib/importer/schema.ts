@@ -3,6 +3,13 @@ import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/lib/categories";
 import type { ParsedStatementRow } from "./parser";
 import { dateString } from "@/lib/month";
 
+export const statementOriginalSchema = z.object({
+  amount: z.number().finite().nullable(),
+  currency: z.string().min(1).max(32).nullable(),
+  account: z.string().max(500).nullable(),
+  reference: z.string().max(500).nullable(),
+});
+
 export const MAX_IMPORT_BATCH_SIZE = 500;
 
 export const bulkImportSchema = z
@@ -10,6 +17,7 @@ export const bulkImportSchema = z
     transactions: z
       .array(
         z.object({
+          statement_source: statementOriginalSchema.optional(),
           clientId: z.string().uuid(),
           kind: z.enum(["expense", "income"]),
           amount: z.number().finite().positive(),
@@ -43,8 +51,16 @@ export const bulkImportSchema = z
     });
   });
 
-export function toImportTransaction(row: ParsedStatementRow, rate: number) {
+export function toImportTransaction(
+  row: ParsedStatementRow,
+  rate: number,
+  fallbackCurrency: string | null = null,
+) {
   return {
+    statement_source: {
+      ...row.original,
+      currency: row.original.currency ?? (row.usesBookedCurrency ? fallbackCurrency : null),
+    },
     clientId: row.id,
     kind: row.kind,
     amount: Number(((row.amount ?? 0) / rate).toFixed(2)),

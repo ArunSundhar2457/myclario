@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { StatementDetails } from "@/components/statement-details";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { FileUp, LoaderCircle, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -26,7 +27,10 @@ import { useCurrency } from "@/components/currency-provider";
 import { useLanguage } from "@/components/language-provider";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/lib/categories";
 import { MAX_IMPORT_BATCH_SIZE, toImportTransaction } from "@/lib/importer/schema";
-import { bulkCreateTransactions } from "@/lib/transactions.functions";
+import { budgetCategoryLabel } from "@/lib/i18n";
+import { sourceIdentity, identityDigest } from "@/lib/importer/identity";
+import { findSavedMatches, suggestMerchant } from "@/lib/importer/review";
+import { bulkCreateTransactions, listStatementHistory } from "@/lib/transactions.functions";
 import { parseStatementFile, type ParsedStatementRow } from "@/lib/importer/parser";
 
 const MAX_FILE_BYTES = 15 * 1024 * 1024;
@@ -54,12 +58,23 @@ export function StatementImporter({
 }: StatementImporterProps) {
   const { t, language } = useLanguage();
   const { rates } = useCurrency();
-  const [currency, setCurrency] = useState<Currency>("INR");
+  const [currency, setCurrency] = useState<Currency | "">("");
   const [reviewKind, setReviewKind] = useState<"all" | ParsedStatementRow["kind"]>("all");
-  const conversion = rateFor(currency, rates);
-  const retryRate = useRef(1);
+  const rowRate = useCallback(
+    (row: ParsedStatementRow) => {
+      const code = row.bookedCurrency || currency;
+      if (!CURRENCIES.includes(code as Currency)) return null;
+      const conversion = rateFor(code as Currency, rates);
+      return conversion.currency === code ? conversion.rate : null;
+    },
+    [currency, rates],
+  );
+  const pendingPayload = useRef<ReturnType<typeof toImportTransaction>[]>([]);
   const queryClient = useQueryClient();
   const bulkCreateFn = useServerFn(bulkCreateTransactions);
+  const historyFn = useServerFn(listStatementHistory);
+  const [kept, setKept] = useState<Record<string, string>>({});
+  const attemptedRows = useRef<ParsedStatementRow[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [rows, setRows] = useState<ParsedStatementRow[]>([]);
   const [skippedRows, setSkippedRows] = useState(0);
@@ -75,10 +90,12 @@ export function StatementImporter({
     setParsing(true);
     setRetryPending(false);
     setReviewKind("all");
-    setCurrency("INR");
+    setCurrency("");
     setError("");
     setNotice("");
     setRows([]);
+    setKept({});
+    attemptedRows.current = [];
     setSkippedRows(0);
 
     const extension = file.name.split(".").pop()?.toLowerCase();
@@ -120,25 +137,71 @@ export function StatementImporter({
     };
   }, [file, open]);
 
-  const selectable = rows.filter(
-    (row) => isValidRow(row) && (reviewKind === "all" || row.kind === reviewKind),
+  const statementDates = useMemo(
+    () => [...new Set(rows.map((row) => row.occurredOn).filter(Boolean))].sort(),
+    [rows],
   );
-  const selectedRows = useMemo(() => rows.filter((row) => row.selected && isValidRow(row)), [rows]);
-  const visibleSelected = selectable.filter((row) => row.selected).length;
+  const identities = useMemo(
+    () => [
+      ...new Set(
+        rows.map((row) => sourceIdentity(row.original)).filter((value): value is string => !!value),
+      ),
+    ],
+    [rows],
+  );
+  const history = useQuery({
+    queryKey: ["statement-history", rows[0]?.id, statementDates],
+    queryFn: async () =>
+      historyFn({
+        data: { dates: statementDates, keys: await Promise.all(identities.map(identityDigest)) },
+      }),
+    enabled: open && statementDates.length > 0 && !retryPending,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const matches = useMemo(
+    () => findSavedMatches(rows, history.data ?? [], rowRate),
+    [rows, history.data, rowRate],
+  );
+  const awaitingHistory = statementDates.length > 0 && !history.isSuccess;
+  const selectedRows = retryPending
+    ? attemptedRows.current
+    : rows.filter((row) => {
+        const match = matches.get(row.id);
+        return row.selected && isValidRow(row) && (!match || kept[row.id] === match.signature);
+      });
+  const selectedIds = new Set(selectedRows.map((row) => row.id));
+  const selectable = rows.filter(
+    (row) =>
+      isValidRow(row) &&
+      (reviewKind === "all" || row.kind === reviewKind) &&
+      (!matches.has(row.id) || selectedIds.has(row.id)),
+  );
+  const visibleSelected = selectable.filter((row) => selectedIds.has(row.id)).length;
   const fullSelection =
     visibleSelected > 0 &&
     (visibleSelected === selectable.length || selectedRows.length === MAX_IMPORT_BATCH_SIZE);
-  const selectedIncome = selectedRows
-    .filter((row) => row.kind === "income")
-    .reduce((sum, row) => sum + (row.amount ?? 0), 0);
-  const selectedExpenses = selectedRows
-    .filter((row) => row.kind === "expense")
-    .reduce((sum, row) => sum + (row.amount ?? 0), 0);
-  const formatter = useMemo(
-    () =>
-      new Intl.NumberFormat(language, { style: "currency", currency, maximumFractionDigits: 2 }),
-    [currency, language],
-  );
+  function formatTotal(kind: ParsedStatementRow["kind"]) {
+    const totals = new Map<string, number>();
+    for (const row of selectedRows.filter((r) => r.kind === kind)) {
+      const code = row.bookedCurrency || currency;
+      totals.set(code, (totals.get(code) ?? 0) + (row.amount ?? 0));
+    }
+    return (
+      [...totals]
+        .map(([code, amount]) =>
+          [
+            new Intl.NumberFormat(language, {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            }).format(amount),
+            code || "—",
+          ].join(" "),
+        )
+        .join(" · ") || "—"
+    );
+  }
 
   function updateRow(id: string, patch: Partial<ParsedStatementRow>) {
     setRows((current) => current.map((row) => (row.id === id ? { ...row, ...patch } : row)));
@@ -160,12 +223,19 @@ export function StatementImporter({
 
   async function importSelected() {
     if (saving || selectedRows.length === 0 || selectedRows.length > MAX_IMPORT_BATCH_SIZE) return;
-    if (!retryPending) retryRate.current = conversion.rate;
+    if (!retryPending && awaitingHistory) return;
+    if (!retryPending) {
+      if (selectedRows.some((row) => !rowRate(row))) return;
+      pendingPayload.current = selectedRows.map((row) =>
+        toImportTransaction(row, rowRate(row)!, currency || null),
+      );
+      attemptedRows.current = selectedRows;
+    }
     setSaving(true);
     try {
       const response = await bulkCreateFn({
         data: {
-          transactions: selectedRows.map((row) => toImportTransaction(row, retryRate.current)),
+          transactions: pendingPayload.current,
         },
       });
       setRetryPending(false);
@@ -201,9 +271,12 @@ export function StatementImporter({
     parsing ||
     saving ||
     selectedRows.length === 0 ||
+    (!retryPending && awaitingHistory) ||
     (!retryPending &&
-      (conversion.currency !== currency ||
-        selectedRows.some((row) => (row.amount ?? 0) / conversion.rate < 0.005)));
+      selectedRows.some((row) => {
+        const rate = rowRate(row);
+        return !rate || (row.amount ?? 0) / rate < 0.005;
+      }));
   const dates = rows
     .map((row) => row.occurredOn)
     .filter(Boolean)
@@ -273,8 +346,8 @@ export function StatementImporter({
               <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                 <Summary label={t("import.rowCount")} value={String(rows.length)} />
                 <Summary label={t("import.selected")} value={String(selectedRows.length)} />
-                <Summary label={t("import.expenses")} value={formatter.format(selectedExpenses)} />
-                <Summary label={t("import.income")} value={formatter.format(selectedIncome)} />
+                <Summary label={t("import.expenses")} value={formatTotal("expense")} />
+                <Summary label={t("import.income")} value={formatTotal("income")} />
               </div>
 
               <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -286,6 +359,7 @@ export function StatementImporter({
                     disabled={saving || retryPending}
                     onChange={(event) => setCurrency(event.target.value as Currency)}
                   >
+                    <option value="">{t("import.chooseCurrency")}</option>
                     {CURRENCIES.map((code) => (
                       <option
                         key={code}
@@ -309,6 +383,9 @@ export function StatementImporter({
                     <option value="income">{t("import.income")}</option>
                   </select>
                 </label>
+                {selectedRows.some((row) => !rowRate(row)) && (
+                  <p role="status">{t("import.missingRate")}</p>
+                )}
                 {dates.length > 0 && (
                   <span>
                     {t("import.date")}: {dates[0]} – {dates[dates.length - 1]}
@@ -335,6 +412,25 @@ export function StatementImporter({
                 </Button>
               </div>
 
+              {awaitingHistory &&
+                !retryPending &&
+                (history.isError ? (
+                  <div role="alert" className="text-sm">
+                    <p>{t("import.matchError")}</p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void history.refetch()}
+                    >
+                      {t("import.matchRetry")}
+                    </Button>
+                  </div>
+                ) : (
+                  <p role="status" className="text-sm">
+                    {t("import.matchLoading")}
+                  </p>
+                ))}
               {retryPending && (
                 <p role="alert" className="text-sm text-destructive">
                   {t("import.errorSave")}
@@ -374,23 +470,31 @@ export function StatementImporter({
                     {rows.map((row, index) => {
                       if (reviewKind !== "all" && row.kind !== reviewKind) return null;
                       const valid = isValidRow(row);
+                      const match = matches.get(row.id);
+                      const merchant = suggestMerchant(row);
                       const categories =
                         row.kind === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
                       return (
                         <tr key={row.id} className="border-t border-border align-top">
                           <td className="p-2 pt-4">
                             <Checkbox
-                              checked={row.selected}
+                              checked={selectedIds.has(row.id)}
                               disabled={
                                 !valid ||
                                 saving ||
                                 retryPending ||
-                                (!row.selected && selectedRows.length >= MAX_IMPORT_BATCH_SIZE)
+                                (!selectedIds.has(row.id) &&
+                                  selectedRows.length >= MAX_IMPORT_BATCH_SIZE)
                               }
                               aria-label={`${t("import.include")} ${index + 1}`}
-                              onCheckedChange={(checked) =>
-                                updateRow(row.id, { selected: checked === true })
-                              }
+                              onCheckedChange={(checked) => {
+                                if (match)
+                                  setKept((current) => ({
+                                    ...current,
+                                    [row.id]: checked === true ? match.signature : "",
+                                  }));
+                                updateRow(row.id, { selected: checked === true });
+                              }}
                             />
                           </td>
                           <td className="p-2">
@@ -417,6 +521,66 @@ export function StatementImporter({
                               maxLength={500}
                               className="h-9"
                             />
+                            <StatementDetails
+                              source={{
+                                ...row.original,
+                                currency:
+                                  row.original.currency ??
+                                  (row.usesBookedCurrency ? currency || null : null),
+                              }}
+                            />
+                            {match && (
+                              <details className="mt-2 text-xs">
+                                <summary className="cursor-pointer font-medium">
+                                  {t(
+                                    match.byReference
+                                      ? "import.referenceMatch"
+                                      : match.sameDescription
+                                        ? "import.sameDescription"
+                                        : "import.matchTitle",
+                                  )}
+                                </summary>
+                                <p className="mt-1">
+                                  {t(
+                                    match.byReference ? "import.referenceHelp" : "import.matchHelp",
+                                  )}
+                                </p>
+                                <ul className="mt-1 space-y-1">
+                                  {match.entries.map((entry) => (
+                                    <li key={entry.id}>
+                                      {entry.occurred_on} ·{" "}
+                                      {new Intl.NumberFormat(language, {
+                                        style: "currency",
+                                        currency: "INR",
+                                      }).format(entry.amount)}{" "}
+                                      · {entry.description || t("import.noDescription")}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </details>
+                            )}
+                            {merchant && (
+                              <button
+                                type="button"
+                                className="mt-2 text-xs text-primary underline"
+                                disabled={saving || retryPending}
+                                onClick={() =>
+                                  updateRow(row.id, {
+                                    description: merchant.name,
+                                    category:
+                                      row.category === "Other" ? merchant.category : row.category,
+                                  })
+                                }
+                              >
+                                {t("import.useMerchant", {
+                                  name: merchant.name,
+                                  category: budgetCategoryLabel(
+                                    language,
+                                    row.category === "Other" ? merchant.category : row.category,
+                                  ),
+                                })}
+                              </button>
+                            )}
                           </td>
                           <td className="p-2">
                             <Select
@@ -455,6 +619,9 @@ export function StatementImporter({
                               }
                               className="h-9"
                             />
+                            <span className="text-xs text-muted-foreground">
+                              {row.bookedCurrency || currency}
+                            </span>
                           </td>
                           <td className="p-2">
                             <Select

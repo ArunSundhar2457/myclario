@@ -112,6 +112,7 @@ export type Database = {
       }
       expenses: {
         Row: {
+          statement_source: Json | null
           amount: number
           category: string
           created_at: string
@@ -125,6 +126,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          statement_source?: Json | null
           amount: number
           category: string
           created_at?: string
@@ -137,6 +139,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          statement_source?: Json | null
           amount?: number
           category?: string
           created_at?: string
@@ -152,6 +155,7 @@ export type Database = {
       }
       income: {
         Row: {
+          statement_source: Json | null
           amount: number
           category: string
           created_at: string
@@ -165,6 +169,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          statement_source?: Json | null
           amount: number
           category: string
           created_at?: string
@@ -177,6 +182,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          statement_source?: Json | null
           amount?: number
           category?: string
           created_at?: string

@@ -82,8 +82,31 @@ export const de: Record<string, string> = {
   "transactions.next": "Weiter",
 
   // Kontoauszug-Import
+  "import.originalDetails": "Auszugsdetails",
+  "import.originalAmount": "Originalbetrag",
+  "import.originalCurrency": "Originalwährung",
+  "import.sourceAccount": "Quellkonto",
+  "import.bankReference": "Bankreferenz",
+  "import.notProvided": "Fehlt im Auszug",
+  "import.chooseCurrency": "Währung wählen",
+  "import.missingRate":
+    "Wähle die Währung für Zeilen ohne Währung. Zeilen ohne Wechselkurs kannst du abwählen.",
   "import.statementCurrency": "Währung des Kontoauszugs",
   "import.allRows": "Alle Zeilen",
+  "import.referenceMatch": "Konto und Bankreferenz stimmen mit einer gespeicherten Zahlung überein",
+  "import.referenceHelp":
+    "Diese Zeile ist abgewählt. Wähle sie aus, wenn du beide Zahlungen behalten möchtest.",
+  "import.sameDescription":
+    "Datum, Betrag und Beschreibung stimmen mit einer gespeicherten Zahlung überein",
+  "import.matchTitle": "Ähnelt einer gespeicherten Zahlung",
+  "import.matchHelp":
+    "Vergleiche den gespeicherten Eintrag. Lass die Zeile frei, um sie zu überspringen, oder wähle sie aus, um beide zu behalten.",
+  "import.matchLoading": "Gespeicherte Buchungen werden geprüft…",
+  "import.matchError":
+    "Die gespeicherten Buchungen konnten nicht geprüft werden. Deine Auswahl bleibt erhalten.",
+  "import.matchRetry": "Erneut versuchen",
+  "import.noDescription": "Keine Beschreibung",
+  "import.useMerchant": "{name} · {category} übernehmen",
   "import.title": "Kontoauszug prüfen",
   "import.description": "Prüfe die erkannten Einträge und korrigiere sie vor dem Hinzufügen.",
   "import.pickFile": "Datei auswählen",

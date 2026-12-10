@@ -55,6 +55,8 @@ import {
   exportTransactionsCsv,
 } from "@/lib/transactions.functions";
 import { useLanguage } from "@/components/language-provider";
+import type { StatementOriginal } from "@/lib/importer/parser";
+import { StatementDetails } from "@/components/statement-details";
 import { StatementImporter } from "@/components/statement-importer";
 
 type Kind = "expense" | "income";
@@ -450,6 +452,7 @@ function DateField({
 }
 
 type TxRow = {
+  statement_source?: StatementOriginal | null;
   id: string;
   amount: number;
   category: string;
@@ -577,6 +580,7 @@ function TransactionRow({
       </span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold">{row.category}</p>
+        {row.statement_source && <StatementDetails source={row.statement_source} />}
         {row.description && (
           <p className="truncate text-xs text-muted-foreground">{row.description}</p>
         )}

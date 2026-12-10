@@ -80,8 +80,28 @@ export const en: Record<string, string> = {
   "transactions.next": "Next",
 
   // Statement import
+  "import.originalDetails": "Statement details",
+  "import.originalAmount": "Original amount",
+  "import.originalCurrency": "Original currency",
+  "import.sourceAccount": "Source account",
+  "import.bankReference": "Bank reference",
+  "import.notProvided": "Missing from statement",
+  "import.chooseCurrency": "Choose currency",
+  "import.missingRate":
+    "Choose the currency for rows without one. Rows with an unavailable exchange rate can be left out.",
   "import.statementCurrency": "Statement currency",
   "import.allRows": "All rows",
+  "import.referenceMatch": "Account and bank reference match a saved payment",
+  "import.referenceHelp": "Left unchecked. Select this row only if you want to keep both payments.",
+  "import.sameDescription": "Same date, amount and description as a saved payment",
+  "import.matchTitle": "Looks similar to a saved payment",
+  "import.matchHelp":
+    "Compare the saved entry below. Leave this row unchecked to skip it, or tick Include to keep both.",
+  "import.matchLoading": "Checking saved transactions…",
+  "import.matchError": "Saved transactions could not be checked. Your review is still here.",
+  "import.matchRetry": "Try again",
+  "import.noDescription": "No description",
+  "import.useMerchant": "Use {name} · {category}",
   "import.title": "Review statement",
   "import.description":
     "Check the detected entries and make any corrections before they are added.",
