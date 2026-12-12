@@ -73,12 +73,12 @@ const searchSchema = z.object({
 export const Route = createFileRoute("/_authenticated/transactions")({
   head: () => ({
     meta: [
-      { title: "Transactions — Clario" },
+      { title: "Transactions — MyClario" },
       { name: "description", content: "Track your income and expenses." },
-      { property: "og:title", content: "Transactions — Clario" },
+      { property: "og:title", content: "Transactions — MyClario" },
       {
         property: "og:description",
-        content: "Review, filter, and import your income and expenses in Clario.",
+        content: "Review, filter, and import your income and expenses in MyClario.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

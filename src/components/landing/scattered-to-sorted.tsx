@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
  * "From scattered to sorted" — six pieces of everyday money/life admin float
  * apart in their original form (a paper receipt, a bank SMS, a spreadsheet, a
  * note, a sticky note, a calendar entry). As the user scrolls they fly into
- * place and turn into Clario cards inside one dashboard. Fully scroll-linked,
+ * place and turn into MyClario cards inside one dashboard. Fully scroll-linked,
  * so scrolling back up scatters them again.
  */
 
@@ -251,7 +251,7 @@ function FragmentCard({
   progress: MotionValue<number>;
   spread: number;
 }) {
-  // 0.08 → 0.55: fly in. 0.4 → 0.58: transform from the original look into a Clario card.
+  // 0.08 → 0.55: fly in. 0.4 → 0.58: transform from the original look into a MyClario card.
   const x = useTransform(progress, [0.08, 0.55], [f.scatter.x * spread, 0]);
   const y = useTransform(progress, [0.08, 0.55], [f.scatter.y * spread, 0]);
   const rotate = useTransform(progress, [0.08, 0.55], [f.scatter.rotate, 0]);
@@ -344,13 +344,13 @@ export function ScatteredToSorted() {
             className="will-change-transform [grid-area:1/1]"
           >
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">
-              One Clario view
+              One MyClario view
             </p>
             <p className="mt-4 font-display text-4xl font-bold leading-tight sm:text-6xl">
               Now everything sorted.
             </p>
             <p className="mx-auto mt-3 max-w-md text-sm text-navy-foreground/65 sm:text-base">
-              Clario turns the pieces into one calm view of your money and your day.
+              MyClario turns the pieces into one calm view of your money and your day.
             </p>
           </motion.div>
         </div>

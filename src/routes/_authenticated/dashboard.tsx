@@ -112,12 +112,12 @@ function WhyAskLhana() {
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
-      { title: "Dashboard — Clario" },
+      { title: "Dashboard — MyClario" },
       {
         name: "description",
-        content: "See your monthly balance, spending, income, and daily plan in Clario.",
+        content: "See your monthly balance, spending, income, and daily plan in MyClario.",
       },
-      { property: "og:title", content: "Dashboard — Clario" },
+      { property: "og:title", content: "Dashboard — MyClario" },
       { property: "og:description", content: "A clear view of your money and today's priorities." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

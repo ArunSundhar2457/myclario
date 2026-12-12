@@ -27,9 +27,9 @@ export const fr: Record<string, string> = {
     "Ton compte et toutes tes données seront définitivement supprimés. Cette action est irréversible.",
   "settings.needHelp": "Besoin d'aide ?",
   "settings.saved": "Enregistré",
-  "settings.languageToast": "Langue mise à jour — recharge pour voir Clario en {language}.",
+  "settings.languageToast": "Langue mise à jour — recharge pour voir MyClario en {language}.",
   "settings.refresh": "Recharger",
-  "settings.versionLine": "Clario v{version} · Mis à jour le {date}",
+  "settings.versionLine": "MyClario v{version} · Mis à jour le {date}",
 
   // Tableau de bord
   "dashboard.greeting": "Ravi de te voir.",
@@ -159,12 +159,12 @@ export const fr: Record<string, string> = {
 
   // Analyses
   "insights.title": "Analyses IA",
-  "insights.subtitle": "Clario lit ton mois et te dit ce qui compte vraiment.",
+  "insights.subtitle": "MyClario lit ton mois et te dit ce qui compte vraiment.",
   "insights.quickTip": "Conseil rapide",
   "insights.refresh": "Actualiser",
   "insights.generateTitle": "Génère tes analyses",
   "insights.generateHint":
-    "Clario analysera les revenus, dépenses et budgets du mois sélectionné et te donnera une lecture sereine de ta situation.",
+    "MyClario analysera les revenus, dépenses et budgets du mois sélectionné et te donnera une lecture sereine de ta situation.",
   "insights.generate": "Générer les analyses",
 
   // Commun

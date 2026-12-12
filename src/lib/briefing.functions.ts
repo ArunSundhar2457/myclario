@@ -31,7 +31,7 @@ const BRIEFING_FALLBACKS: Record<keyof typeof LANGUAGE_NAME, (openTodos: number)
   en: (openTodos) => ({
     greeting: "Welcome back.",
     insight:
-      "You're just getting started — add a few transactions and tasks and Clario will start spotting patterns for you.",
+      "You're just getting started — add a few transactions and tasks and MyClario will start spotting patterns for you.",
     nudge:
       openTodos > 0
         ? `Knock out one of your ${openTodos} open task${openTodos === 1 ? "" : "s"} to build momentum.`
@@ -40,7 +40,7 @@ const BRIEFING_FALLBACKS: Record<keyof typeof LANGUAGE_NAME, (openTodos: number)
   de: (openTodos) => ({
     greeting: "Willkommen zurück.",
     insight:
-      "Du fängst gerade an — füge ein paar Transaktionen und Aufgaben hinzu, damit Clario Muster erkennen kann.",
+      "Du fängst gerade an — füge ein paar Transaktionen und Aufgaben hinzu, damit MyClario Muster erkennen kann.",
     nudge:
       openTodos > 0
         ? `Erledige eine deiner ${openTodos} offenen Aufgabe${openTodos === 1 ? "" : "n"}, um Schwung zu bekommen.`
@@ -49,7 +49,7 @@ const BRIEFING_FALLBACKS: Record<keyof typeof LANGUAGE_NAME, (openTodos: number)
   es: (openTodos) => ({
     greeting: "Qué bueno verte de nuevo.",
     insight:
-      "Estás empezando — añade algunas transacciones y tareas para que Clario pueda detectar patrones por ti.",
+      "Estás empezando — añade algunas transacciones y tareas para que MyClario pueda detectar patrones por ti.",
     nudge:
       openTodos > 0
         ? `Completa una de tus ${openTodos} tarea${openTodos === 1 ? "" : "s"} pendiente${openTodos === 1 ? "" : "s"} para avanzar.`
@@ -58,7 +58,7 @@ const BRIEFING_FALLBACKS: Record<keyof typeof LANGUAGE_NAME, (openTodos: number)
   fr: (openTodos) => ({
     greeting: "Bon retour.",
     insight:
-      "Tu commences à peine — ajoute quelques transactions et tâches pour que Clario puisse repérer tes habitudes.",
+      "Tu commences à peine — ajoute quelques transactions et tâches pour que MyClario puisse repérer tes habitudes.",
     nudge:
       openTodos > 0
         ? `Termine une de tes ${openTodos} tâche${openTodos === 1 ? "" : "s"} en attente pour avancer.`

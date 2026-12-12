@@ -460,7 +460,7 @@ const PRIVACY = [
   },
   {
     title: "Install it like an app",
-    copy: "Add Clario to your home screen on Android, iPhone or desktop. It opens fast and full-screen.",
+    copy: "Add MyClario to your home screen on Android, iPhone or desktop. It opens fast and full-screen.",
   },
 ];
 
@@ -514,7 +514,8 @@ function Privacy() {
               Calm by design. Private by default.
             </h2>
             <p className="mt-6 max-w-md text-base leading-7 text-muted-foreground">
-              A money app has to earn your trust. Here's how Clario handles yours. Made in India 🇮🇳
+              A money app has to earn your trust. Here's how MyClario handles yours. Made in India
+              🇮🇳
             </p>
           </div>
           <ol className="border-t border-border">
@@ -554,7 +555,7 @@ function FounderStage({ progress }: { progress: MotionValue<number> }) {
     <div className="mx-auto grid w-full max-w-5xl items-center gap-12 md:grid-cols-[1fr_.7fr]">
       <motion.div style={{ opacity: quoteOpacity, y: quoteY }} className="will-change-transform">
         <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">
-          Why Clario exists
+          Why MyClario exists
         </p>
         <h2
           id="founder-heading"
@@ -564,8 +565,8 @@ function FounderStage({ progress }: { progress: MotionValue<number> }) {
         </h2>
         <blockquote className="mt-6 text-lg leading-8 text-muted-foreground">
           “I got tired of switching between to-do apps and banking tools just to keep my finances
-          and my day straight. So I built Clario — one app that connects your money and your tasks,
-          with AI that ties it all together.”
+          and my day straight. So I built MyClario — one app that connects your money and your
+          tasks, with AI that ties it all together.”
         </blockquote>
       </motion.div>
       <motion.figure
@@ -583,7 +584,7 @@ function FounderStage({ progress }: { progress: MotionValue<number> }) {
         <figcaption>
           <span className="mt-5 block font-display text-xl font-semibold">Arun Sundhar N</span>
           <span className="mt-1 block text-sm text-muted-foreground">
-            Founder & Creator of Clario
+            Founder & Creator of MyClario
           </span>
         </figcaption>
         <a
@@ -639,7 +640,7 @@ function CtaStage({ progress }: { progress: MotionValue<number> }) {
           Take control of your money and your day.
         </h2>
         <p className="mx-auto mt-5 max-w-xl text-base leading-7 text-navy-foreground/65">
-          Set up in a minute. Start with one expense and one task — Clario does the rest.
+          Set up in a minute. Start with one expense and one task — MyClario does the rest.
         </p>
         <Button asChild size="lg" className="group mt-8 shadow-lhana">
           <Link to="/auth">
@@ -687,7 +688,7 @@ function LandingFooter() {
             myclario.help@gmail.com
           </a>
         </nav>
-        <p className="text-xs text-muted-foreground">© 2026 Clario. All rights reserved.</p>
+        <p className="text-xs text-muted-foreground">© 2026 MyClario. All rights reserved.</p>
       </div>
     </footer>
   );

@@ -38,7 +38,7 @@ const TABS = [
     id: "budgets",
     label: "Budgets",
     title: "Limits that keep up with you.",
-    copy: "Set a monthly limit per category. Clario tracks progress as you spend and flags it before you go over.",
+    copy: "Set a monthly limit per category. MyClario tracks progress as you spend and flags it before you go over.",
     Screen: BudgetsScreen,
   },
   {
@@ -59,7 +59,7 @@ const TABS = [
     id: "currency",
     label: "Currencies",
     title: "Set it once. Everything follows.",
-    copy: "Show amounts in INR, USD, EUR or GBP, and use Clario in English, German, Spanish or French.",
+    copy: "Show amounts in INR, USD, EUR or GBP, and use MyClario in English, German, Spanish or French.",
     Screen: CurrencyScreen,
   },
 ] as const;
@@ -137,14 +137,14 @@ function Gallery({ progress }: { progress: MotionValue<number> }) {
             </h2>
           </div>
           <p className="max-w-sm text-sm leading-6 text-muted-foreground">
-            Five things Clario does every day, so you don't have to think about them.
+            Five things MyClario does every day, so you don't have to think about them.
           </p>
         </div>
 
         {/* Pills */}
         <div
           role="tablist"
-          aria-label="Clario highlights"
+          aria-label="MyClario highlights"
           onKeyDown={onKeyDown}
           className="-mx-4 mt-8 flex gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0"
         >

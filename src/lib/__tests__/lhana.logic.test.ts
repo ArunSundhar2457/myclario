@@ -109,7 +109,7 @@ describe("affordability", () => {
 
   it("never invents payday and says so in the context", () => {
     const block = buildContextBlock(facts, ["affordability"], fmt, "Can I afford 5,000?");
-    expect(block).toMatch(/PAYDAY: Clario does not track payday/);
+    expect(block).toMatch(/PAYDAY: MyClario does not track payday/);
     expect(block).toMatch(/NEVER against a single category budget/);
     expect(block).toContain("Affordability target: INR 5000");
   });

@@ -9,7 +9,7 @@ export function ClarioBrand({
   compact?: boolean;
 }) {
   return (
-    <span className="flex items-center gap-2.5" aria-label="Clario">
+    <span className="flex items-center gap-2.5" aria-label="MyClario">
       <ClarioMark className={cn("shrink-0", compact ? "h-8 w-8" : "h-10 w-10")} />
       <span>
         <span
@@ -19,7 +19,7 @@ export function ClarioBrand({
             dark ? "text-navy-foreground" : "text-foreground",
           )}
         >
-          Clario
+          MyClario
         </span>
         {!compact && (
           <span

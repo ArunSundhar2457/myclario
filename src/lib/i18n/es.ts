@@ -27,9 +27,9 @@ export const es: Record<string, string> = {
     "Esto eliminará tu cuenta y todos tus datos de forma permanente. No se puede deshacer.",
   "settings.needHelp": "¿Necesitas ayuda?",
   "settings.saved": "Guardado",
-  "settings.languageToast": "Idioma actualizado: recarga para ver Clario en {language}.",
+  "settings.languageToast": "Idioma actualizado: recarga para ver MyClario en {language}.",
   "settings.refresh": "Recargar",
-  "settings.versionLine": "Clario v{version} · Actualizado {date}",
+  "settings.versionLine": "MyClario v{version} · Actualizado {date}",
 
   // Panel
   "dashboard.greeting": "Qué bueno verte.",
@@ -156,12 +156,12 @@ export const es: Record<string, string> = {
 
   // Análisis
   "insights.title": "Análisis con IA",
-  "insights.subtitle": "Deja que Clario lea tu mes y te diga lo que más importa.",
+  "insights.subtitle": "Deja que MyClario lea tu mes y te diga lo que más importa.",
   "insights.quickTip": "Consejo rápido",
   "insights.refresh": "Actualizar",
   "insights.generateTitle": "Genera tu análisis",
   "insights.generateHint":
-    "Clario analizará los ingresos, gastos y presupuestos del mes seleccionado y te dará una lectura serena de tu situación.",
+    "MyClario analizará los ingresos, gastos y presupuestos del mes seleccionado y te dará una lectura serena de tu situación.",
   "insights.generate": "Generar análisis",
 
   // Común

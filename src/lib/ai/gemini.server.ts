@@ -1,5 +1,5 @@
 /**
- * Shared server-only AI helper for all of Clario's AI features
+ * Shared server-only AI helper for all of MyClario's AI features
  * (Briefing, Insights, Ask Lhana), backed by GroqCloud.
  *
  * Groq exposes an OpenAI-compatible Chat Completions API.

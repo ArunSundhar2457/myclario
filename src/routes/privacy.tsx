@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { LANGUAGES, type Language } from "@/lib/i18n";
 
-// Privacy Policy draft for Clario. Before publication, confirm the operator's
+// Privacy Policy draft for MyClario. Before publication, confirm the operator's
 // legal identity/contact details, retention schedule, hosting regions, legal
 // bases, international-transfer safeguards, and regional applicability.
 // The publication date below must be updated when the policy goes live.
@@ -32,14 +32,14 @@ const POLICY: Record<Language, PolicyCopy> = {
     updated: "Last updated: October 8, 2026",
     languageLabel: "Policy language",
     intro:
-      "This policy explains how Clario handles personal information. Your rights depend on where you live and which laws apply, not on the language you select here.",
+      "This policy explains how MyClario handles personal information. Your rights depend on where you live and which laws apply, not on the language you select here.",
     contactLabel: "Privacy questions and requests",
     providerLinkText: "Read Groq's data practices",
     sections: [
       {
-        title: "1. Who operates Clario",
+        title: "1. Who operates MyClario",
         paragraphs: [
-          "Clario is a personal finance and daily planning application operated by an independent developer. Contact the operator using the email address at the end of this policy.",
+          "MyClario is a personal finance and daily planning application operated by an independent developer. Contact the operator using the email address at the end of this policy.",
         ],
       },
       {
@@ -65,7 +65,7 @@ const POLICY: Record<Language, PolicyCopy> = {
         title: "4. Service providers and sharing",
         points: [
           "Supabase provides database and authentication services.",
-          "Groq processes selected content for Clario's AI features.",
+          "Groq processes selected content for MyClario's AI features.",
           "Google OAuth is used only if you choose Google sign-in. Google Fonts may load fonts in your browser.",
           "Technical infrastructure and error reporting may process limited operational data when enabled. We do not sell your personal information.",
         ],
@@ -75,7 +75,7 @@ const POLICY: Record<Language, PolicyCopy> = {
         points: [
           "Daily Briefing and AI Insights may send financial totals, categories, budget information, task counts, and related summaries to Groq.",
           "Ask Lhana may also send selected recent expense dates, amounts, categories, shortened descriptions, your question, and recent chat history.",
-          "Groq does not receive direct access to your Supabase database. Clario creates the information sent in each API request.",
+          "Groq does not receive direct access to your Supabase database. MyClario creates the information sent in each API request.",
           "According to Groq, inference inputs and outputs are not retained by default, but may be logged for reliability or abuse investigations for up to 30 days, unless legally required for longer. Retained customer data is held in the United States.",
           "AI responses are informational, not professional financial advice.",
         ],
@@ -116,14 +116,14 @@ const POLICY: Record<Language, PolicyCopy> = {
           "European Union / EEA and United Kingdom: GDPR or UK GDPR rights may apply, including access, correction, erasure, portability, restriction, objection, and complaints to the relevant supervisory authority.",
           "Switzerland: rights under the Swiss Federal Act on Data Protection may apply, including access and correction; international disclosure rules may also apply.",
           "Canada, including Quebec: applicable federal and provincial privacy laws may provide access, correction, consent and withdrawal rights; Quebec has additional notice and cross-border assessment rules.",
-          "United States: if an applicable state law covers Clario, you may have rights to know, access, correct, delete, or opt out of specified uses. California law applies only when its legal scope requirements are met.",
+          "United States: if an applicable state law covers MyClario, you may have rights to know, access, correct, delete, or opt out of specified uses. California law applies only when its legal scope requirements are met.",
           "Spain and Spanish-speaking Latin America: Spain follows the GDPR; Mexico may provide ARCO (access, correction, cancellation, opposition) rights, while other countries have their own privacy laws and procedures that apply where legally required.",
         ],
       },
       {
         title: "11. Cookies and local storage",
         paragraphs: [
-          "Clario uses authentication or session storage and saves some preferences in your browser, including the cookie-banner choice. A consent banner is shown on first visit. Declining does not disable storage essential for signing in or using the service.",
+          "MyClario uses authentication or session storage and saves some preferences in your browser, including the cookie-banner choice. A consent banner is shown on first visit. Declining does not disable storage essential for signing in or using the service.",
           "If non-essential tracking is introduced, it should be documented and controlled according to the rules that apply in your region.",
         ],
       },
@@ -141,14 +141,14 @@ const POLICY: Record<Language, PolicyCopy> = {
     updated: "Zuletzt aktualisiert: 8. Oktober 2026",
     languageLabel: "Sprache der Datenschutzerklärung",
     intro:
-      "Diese Erklärung beschreibt, wie Clario personenbezogene Daten verarbeitet. Ihre Rechte hängen von Ihrem Aufenthaltsort und den anwendbaren Gesetzen ab, nicht von der hier gewählten Sprache.",
+      "Diese Erklärung beschreibt, wie MyClario personenbezogene Daten verarbeitet. Ihre Rechte hängen von Ihrem Aufenthaltsort und den anwendbaren Gesetzen ab, nicht von der hier gewählten Sprache.",
     contactLabel: "Fragen und Anfragen zum Datenschutz",
     providerLinkText: "Datenschutzhinweise von Groq lesen",
     sections: [
       {
-        title: "1. Wer Clario betreibt",
+        title: "1. Wer MyClario betreibt",
         paragraphs: [
-          "Clario ist eine Anwendung für persönliche Finanzen und Tagesplanung, die von einem unabhängigen Entwickler betrieben wird. Sie erreichen den Betreiber über die E-Mail-Adresse am Ende dieser Erklärung.",
+          "MyClario ist eine Anwendung für persönliche Finanzen und Tagesplanung, die von einem unabhängigen Entwickler betrieben wird. Sie erreichen den Betreiber über die E-Mail-Adresse am Ende dieser Erklärung.",
         ],
       },
       {
@@ -174,7 +174,7 @@ const POLICY: Record<Language, PolicyCopy> = {
         title: "4. Dienstleister und Weitergabe",
         points: [
           "Supabase stellt Datenbank- und Authentifizierungsdienste bereit.",
-          "Groq verarbeitet ausgewählte Inhalte für KI-Funktionen von Clario.",
+          "Groq verarbeitet ausgewählte Inhalte für KI-Funktionen von MyClario.",
           "Google OAuth wird nur bei Anmeldung mit Google verwendet. Google Fonts kann Schriftarten in Ihrem Browser laden.",
           "Technische Infrastruktur und Fehlerberichte können, sofern aktiviert, begrenzte Betriebsdaten verarbeiten. Wir verkaufen keine personenbezogenen Daten.",
         ],
@@ -184,7 +184,7 @@ const POLICY: Record<Language, PolicyCopy> = {
         points: [
           "Daily Briefing und AI Insights können Finanzsummen, Kategorien, Budgetinformationen, Aufgabenzahlen und zugehörige Übersichten an Groq senden.",
           "Ask Lhana kann außerdem ausgewählte aktuelle Ausgabendaten, Beträge, Kategorien, gekürzte Beschreibungen, Ihre Frage und den letzten Chatverlauf übermitteln.",
-          "Groq erhält keinen direkten Zugriff auf Ihre Supabase-Datenbank. Clario stellt die Inhalte jeder API-Anfrage selbst zusammen.",
+          "Groq erhält keinen direkten Zugriff auf Ihre Supabase-Datenbank. MyClario stellt die Inhalte jeder API-Anfrage selbst zusammen.",
           "Nach Angaben von Groq werden Eingaben und Ausgaben von KI-Anfragen standardmäßig nicht gespeichert; für Zuverlässigkeit oder Missbrauchsuntersuchungen können sie jedoch bis zu 30 Tage protokolliert werden, sofern keine längere gesetzliche Pflicht besteht. Gespeicherte Kundendaten liegen in den USA.",
           "KI-Antworten dienen der Information und sind keine professionelle Finanzberatung.",
         ],
@@ -225,14 +225,14 @@ const POLICY: Record<Language, PolicyCopy> = {
           "EU / EWR und Vereinigtes Königreich: Rechte nach DSGVO beziehungsweise UK GDPR können gelten, darunter Auskunft, Berichtigung, Löschung, Übertragbarkeit, Einschränkung, Widerspruch und Beschwerde.",
           "Schweiz: Das schweizerische Datenschutzgesetz (DSG) kann Rechte auf Auskunft und Berichtigung sowie Regeln für Auslandsbekanntgaben vorsehen.",
           "Kanada einschließlich Québec: Bundes- und Provinzgesetze können Auskunfts-, Berichtigungs- und Einwilligungsrechte vorsehen; in Québec gelten zusätzliche Informations- und Auslandsübermittlungsregeln.",
-          "USA: Soweit einzelstaatliche Datenschutzgesetze auf Clario anwendbar sind, können Rechte auf Auskunft, Berichtigung, Löschung und Widerspruch bestehen. Das kalifornische Recht gilt nur bei Erfüllung seiner gesetzlichen Voraussetzungen.",
+          "USA: Soweit einzelstaatliche Datenschutzgesetze auf MyClario anwendbar sind, können Rechte auf Auskunft, Berichtigung, Löschung und Widerspruch bestehen. Das kalifornische Recht gilt nur bei Erfüllung seiner gesetzlichen Voraussetzungen.",
           "Spanien unterliegt der DSGVO. In Mexiko können ARCO-Rechte (Auskunft, Berichtigung, Löschung, Widerspruch) gelten; weitere lateinamerikanische Länder haben eigene Gesetze und Verfahren.",
         ],
       },
       {
         title: "11. Cookies und lokale Speicherung",
         paragraphs: [
-          "Clario verwendet Speicher für Anmeldung und Sitzung und speichert bestimmte Einstellungen im Browser, einschließlich der Entscheidung im Cookie-Banner. Bei Ihrem ersten Besuch erscheint ein Hinweis. Eine Ablehnung deaktiviert keine für Anmeldung oder Nutzung notwendigen Speicherfunktionen.",
+          "MyClario verwendet Speicher für Anmeldung und Sitzung und speichert bestimmte Einstellungen im Browser, einschließlich der Entscheidung im Cookie-Banner. Bei Ihrem ersten Besuch erscheint ein Hinweis. Eine Ablehnung deaktiviert keine für Anmeldung oder Nutzung notwendigen Speicherfunktionen.",
           "Falls künftig nicht notwendiges Tracking hinzukommt, muss es nach den jeweils geltenden Regeln beschrieben und steuerbar sein.",
         ],
       },
@@ -250,14 +250,14 @@ const POLICY: Record<Language, PolicyCopy> = {
     updated: "Última actualización: 8 de octubre de 2026",
     languageLabel: "Idioma de la política",
     intro:
-      "Esta política explica cómo Clario trata los datos personales. Tus derechos dependen de tu país y de la legislación aplicable, no del idioma que elijas aquí.",
+      "Esta política explica cómo MyClario trata los datos personales. Tus derechos dependen de tu país y de la legislación aplicable, no del idioma que elijas aquí.",
     contactLabel: "Consultas y solicitudes de privacidad",
     providerLinkText: "Consultar las prácticas de datos de Groq",
     sections: [
       {
-        title: "1. Quién gestiona Clario",
+        title: "1. Quién gestiona MyClario",
         paragraphs: [
-          "Clario es una aplicación de finanzas personales y planificación diaria gestionada por un desarrollador independiente. Puedes contactar con el responsable mediante el correo indicado al final de esta política.",
+          "MyClario es una aplicación de finanzas personales y planificación diaria gestionada por un desarrollador independiente. Puedes contactar con el responsable mediante el correo indicado al final de esta política.",
         ],
       },
       {
@@ -283,7 +283,7 @@ const POLICY: Record<Language, PolicyCopy> = {
         title: "4. Proveedores y comunicación de datos",
         points: [
           "Supabase ofrece servicios de base de datos y autenticación.",
-          "Groq trata contenido seleccionado para las funciones de IA de Clario.",
+          "Groq trata contenido seleccionado para las funciones de IA de MyClario.",
           "Google OAuth se utiliza únicamente si eliges iniciar sesión con Google. Google Fonts puede cargar tipografías en tu navegador.",
           "La infraestructura técnica y los servicios de errores pueden tratar datos operativos limitados cuando estén activados. No vendemos tus datos personales.",
         ],
@@ -293,7 +293,7 @@ const POLICY: Record<Language, PolicyCopy> = {
         points: [
           "Daily Briefing y AI Insights pueden enviar a Groq importes totales, categorías, presupuestos, número de tareas y resúmenes relacionados.",
           "Ask Lhana también puede enviar fechas e importes de gastos recientes seleccionados, categorías, descripciones abreviadas, tu consulta y mensajes recientes del chat.",
-          "Groq no tiene acceso directo a tu base de datos de Supabase. Clario prepara el contenido de cada solicitud a la API.",
+          "Groq no tiene acceso directo a tu base de datos de Supabase. MyClario prepara el contenido de cada solicitud a la API.",
           "Según Groq, las entradas y salidas de inferencia no se conservan por defecto, aunque pueden registrarse hasta 30 días para resolver problemas de fiabilidad o investigar abusos, salvo obligación legal de conservarlas más tiempo. Los datos conservados se almacenan en Estados Unidos.",
           "Las respuestas de IA son informativas y no constituyen asesoramiento financiero profesional.",
         ],
@@ -334,14 +334,14 @@ const POLICY: Record<Language, PolicyCopy> = {
           "Unión Europea / EEE y Reino Unido: pueden aplicarse los derechos del RGPD o UK GDPR, incluidos acceso, rectificación, supresión, portabilidad, limitación, oposición y reclamación.",
           "Suiza: la Ley Federal de Protección de Datos puede reconocer derechos de acceso y rectificación y establecer reglas para comunicaciones internacionales.",
           "Canadá, incluido Quebec: pueden aplicarse normas federales y provinciales sobre acceso, corrección y consentimiento; Quebec establece obligaciones adicionales sobre información y transferencias.",
-          "Estados Unidos: si Clario está sujeto a una ley estatal pertinente, pueden corresponder derechos de información, acceso, corrección, eliminación u oposición. La ley de California solo aplica si se cumplen sus condiciones legales.",
+          "Estados Unidos: si MyClario está sujeto a una ley estatal pertinente, pueden corresponder derechos de información, acceso, corrección, eliminación u oposición. La ley de California solo aplica si se cumplen sus condiciones legales.",
           "España está sujeta al RGPD. En México pueden aplicarse los derechos ARCO (acceso, rectificación, cancelación y oposición); otros países de América Latina tienen sus propias normas y procedimientos.",
         ],
       },
       {
         title: "11. Cookies y almacenamiento local",
         paragraphs: [
-          "Clario utiliza almacenamiento necesario para la autenticación y la sesión, y guarda algunas preferencias en el navegador, incluida tu elección en el aviso de cookies. El aviso aparece en la primera visita. Rechazarlo no desactiva el almacenamiento imprescindible para acceder o utilizar el servicio.",
+          "MyClario utiliza almacenamiento necesario para la autenticación y la sesión, y guarda algunas preferencias en el navegador, incluida tu elección en el aviso de cookies. El aviso aparece en la primera visita. Rechazarlo no desactiva el almacenamiento imprescindible para acceder o utilizar el servicio.",
           "Si se incorporan tecnologías de seguimiento no esenciales, deberán explicarse y ofrecer los controles exigidos en cada región.",
         ],
       },
@@ -359,14 +359,14 @@ const POLICY: Record<Language, PolicyCopy> = {
     updated: "Dernière mise à jour : 8 octobre 2026",
     languageLabel: "Langue de la politique",
     intro:
-      "Cette politique explique comment Clario traite les données personnelles. Vos droits dépendent de votre pays et des lois applicables, et non de la langue choisie ici.",
+      "Cette politique explique comment MyClario traite les données personnelles. Vos droits dépendent de votre pays et des lois applicables, et non de la langue choisie ici.",
     contactLabel: "Questions et demandes relatives à la confidentialité",
     providerLinkText: "Consulter les pratiques de Groq en matière de données",
     sections: [
       {
-        title: "1. Qui exploite Clario",
+        title: "1. Qui exploite MyClario",
         paragraphs: [
-          "Clario est une application de finances personnelles et de planification quotidienne exploitée par un développeur indépendant. Vous pouvez contacter le responsable à l’adresse électronique indiquée à la fin de cette politique.",
+          "MyClario est une application de finances personnelles et de planification quotidienne exploitée par un développeur indépendant. Vous pouvez contacter le responsable à l’adresse électronique indiquée à la fin de cette politique.",
         ],
       },
       {
@@ -392,7 +392,7 @@ const POLICY: Record<Language, PolicyCopy> = {
         title: "4. Prestataires et partage",
         points: [
           "Supabase fournit les services de base de données et d’authentification.",
-          "Groq traite certains contenus pour les fonctions d’IA de Clario.",
+          "Groq traite certains contenus pour les fonctions d’IA de MyClario.",
           "Google OAuth est utilisé uniquement si vous choisissez de vous connecter avec Google. Google Fonts peut charger des polices dans votre navigateur.",
           "L’infrastructure technique et les services de signalement d’erreurs peuvent traiter des données de fonctionnement limitées lorsqu’ils sont activés. Nous ne vendons pas vos données personnelles.",
         ],
@@ -402,7 +402,7 @@ const POLICY: Record<Language, PolicyCopy> = {
         points: [
           "Daily Briefing et AI Insights peuvent transmettre à Groq des totaux financiers, catégories, budgets, nombres de tâches et synthèses associées.",
           "Ask Lhana peut aussi transmettre certaines dates et sommes de dépenses récentes, leurs catégories, descriptions abrégées, votre question et des messages récents.",
-          "Groq n’a pas d’accès direct à votre base Supabase. Clario prépare les informations de chaque requête API.",
+          "Groq n’a pas d’accès direct à votre base Supabase. MyClario prépare les informations de chaque requête API.",
           "Selon Groq, les entrées et sorties d’inférence ne sont pas conservées par défaut, mais peuvent être enregistrées jusqu’à 30 jours pour des raisons de fiabilité ou pour enquêter sur des abus, sauf obligation légale plus longue. Les données client conservées sont stockées aux États-Unis.",
           "Les réponses de l’IA sont informatives et ne constituent pas des conseils financiers professionnels.",
         ],
@@ -443,14 +443,14 @@ const POLICY: Record<Language, PolicyCopy> = {
           "Union européenne / EEE et Royaume-Uni : les droits du RGPD ou du UK GDPR peuvent s’appliquer, notamment l’accès, la rectification, l’effacement, la portabilité, la limitation, l’opposition et la réclamation.",
           "Suisse : la loi fédérale sur la protection des données (LPD) peut prévoir des droits d’accès et de rectification ainsi que des règles de communication à l’étranger.",
           "Canada, y compris Québec : les lois fédérales et provinciales peuvent garantir l’accès, la correction et certains droits liés au consentement ; le Québec impose des obligations supplémentaires d’information et de transfert.",
-          "États-Unis : si une loi d’un État s’applique à Clario, des droits d’information, d’accès, de rectification, de suppression ou d’opposition peuvent exister. La loi californienne ne s’applique que si ses critères légaux sont remplis.",
+          "États-Unis : si une loi d’un État s’applique à MyClario, des droits d’information, d’accès, de rectification, de suppression ou d’opposition peuvent exister. La loi californienne ne s’applique que si ses critères légaux sont remplis.",
           "L’Espagne est soumise au RGPD. Le Mexique peut reconnaître les droits ARCO (accès, rectification, annulation et opposition) ; d’autres pays d’Amérique latine ont leurs propres lois et procédures.",
         ],
       },
       {
         title: "11. Cookies et stockage local",
         paragraphs: [
-          "Clario utilise des moyens de stockage nécessaires à la connexion et aux sessions, et enregistre certaines préférences dans le navigateur, dont le choix exprimé dans la bannière de cookies. Cette bannière apparaît lors de la première visite. Un refus ne désactive pas les mécanismes essentiels à la connexion ou à l’utilisation du service.",
+          "MyClario utilise des moyens de stockage nécessaires à la connexion et aux sessions, et enregistre certaines préférences dans le navigateur, dont le choix exprimé dans la bannière de cookies. Cette bannière apparaît lors de la première visite. Un refus ne désactive pas les mécanismes essentiels à la connexion ou à l’utilisation du service.",
           "Tout suivi non essentiel ajouté ultérieurement devra être expliqué et contrôlé conformément aux règles locales applicables.",
         ],
       },
@@ -471,15 +471,15 @@ function isLanguage(value: string | null): value is Language {
 export const Route = createFileRoute("/privacy")({
   head: () => ({
     meta: [
-      { title: "Privacy Policy — Clario" },
+      { title: "Privacy Policy — MyClario" },
       {
         name: "description",
-        content: "How Clario handles personal data, AI processing, and privacy rights.",
+        content: "How MyClario handles personal data, AI processing, and privacy rights.",
       },
-      { property: "og:title", content: "Privacy Policy — Clario" },
+      { property: "og:title", content: "Privacy Policy — MyClario" },
       {
         property: "og:description",
-        content: "How Clario handles personal data, AI processing, and privacy rights.",
+        content: "How MyClario handles personal data, AI processing, and privacy rights.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -508,7 +508,7 @@ function PrivacyPage() {
   }, []);
 
   useEffect(() => {
-    document.title = `${POLICY[language].title} — Clario`;
+    document.title = `${POLICY[language].title} — MyClario`;
   }, [language]);
 
   function selectLanguage(next: Language) {

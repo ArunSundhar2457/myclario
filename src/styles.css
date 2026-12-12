@@ -5,7 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Clario design system — Lhana character system.
+ * MyClario design system — Lhana character system.
  * Direction: financial mastery guided by Lhana, through an ethereal,
  * character-driven premium personal-finance aesthetic.
  * Palette: Luminous Lavender (#F7F5FF, #DDD7FF, #8B7CF6, #162044)
@@ -98,7 +98,7 @@
   --popover: oklch(1 0 0);
   --popover-foreground: var(--foreground);
 
-  --primary: oklch(0.62 0.19 295); /* Clario violet #8B7CF6 */
+  --primary: oklch(0.62 0.19 295); /* MyClario violet #8B7CF6 */
   --primary-foreground: oklch(0.985 0.01 300);
   --primary-soft: oklch(0.94 0.035 297); /* tinted violet surface #EFEBFF */
 

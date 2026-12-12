@@ -248,7 +248,7 @@ export function buildContextBlock(
           ? `Affordability target: ${fmt(amount)}`
           : "Affordability target: not stated",
         `Judge affordability against money left this month (${fmt(facts.net)}) and overall spending — NEVER against a single category budget.`,
-        "PAYDAY: Clario does not track payday or upcoming income. Never invent or assume a payday, salary date, or future income. Say it isn't tracked if it matters.",
+        "PAYDAY: MyClario does not track payday or upcoming income. Never invent or assume a payday, salary date, or future income. Say it isn't tracked if it matters.",
         amount !== null
           ? `Deterministic verdict: ${affordabilityVerdict(facts, amount)}`
           : "Ask the user for the amount.",

@@ -75,7 +75,7 @@ const tile = "rounded-2xl border border-navy-foreground/10 bg-navy-foreground/[0
 export function PhoneFrame({
   children,
   className,
-  label = "Illustrative Clario app screen with sample data",
+  label = "Illustrative MyClario app screen with sample data",
 }: {
   children: ReactNode;
   className?: string;

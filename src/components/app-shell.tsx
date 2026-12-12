@@ -36,7 +36,7 @@ function Brand() {
     <Link
       to="/dashboard"
       className="flex items-center gap-2.5 px-3 py-2 self-start"
-      aria-label="Clario home"
+      aria-label="MyClario home"
     >
       <ClarioMark className="h-10 w-10 shrink-0" />
       <div className="flex flex-col leading-none">
@@ -44,7 +44,7 @@ function Brand() {
           className="font-display tracking-tight text-foreground"
           style={{ fontSize: "22px", fontWeight: 700 }}
         >
-          Clario
+          MyClario
         </span>
         <span className="mt-1 hidden text-muted-foreground sm:block" style={{ fontSize: "10px" }}>
           {t("brand.tagline")}

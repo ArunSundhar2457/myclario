@@ -37,7 +37,7 @@ export function buildBriefingPrompt(f: BriefingFacts, language: BriefingLanguage
       ]
     : ["- No income or spending recorded yet this month."];
 
-  return `You are Clario, a calm, smart, encouraging personal finance + planning coach.
+  return `You are MyClario, a calm, smart, encouraging personal finance + planning coach.
 Write in ${LANGUAGE_NAME[language]}.
 Return ONLY a compact JSON object with keys: greeting, insight, nudge.
 - greeting: 4-7 friendly words, no name.

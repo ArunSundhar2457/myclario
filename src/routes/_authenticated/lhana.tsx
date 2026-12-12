@@ -16,16 +16,16 @@ export const Route = createFileRoute("/_authenticated/lhana")({
   validateSearch: searchSchema,
   head: () => ({
     meta: [
-      { title: "Ask Lhana — Clario" },
+      { title: "Ask Lhana — MyClario" },
       {
         name: "description",
         content:
-          "Ask Lhana, Clario's AI money guide, about your spending, budgets, and month — in plain language.",
+          "Ask Lhana, MyClario's AI money guide, about your spending, budgets, and month — in plain language.",
       },
-      { property: "og:title", content: "Ask Lhana — Clario" },
+      { property: "og:title", content: "Ask Lhana — MyClario" },
       {
         property: "og:description",
-        content: "Your calm AI guide to your money, inside Clario.",
+        content: "Your calm AI guide to your money, inside MyClario.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -30,9 +30,9 @@ function WhyAskLhana({ question }: { question: string }) {
 export const Route = createFileRoute("/_authenticated/insights")({
   head: () => ({
     meta: [
-      { title: "AI Insights — Clario" },
+      { title: "AI Insights — MyClario" },
       { name: "description", content: "AI-powered insights into your money." },
-      { property: "og:title", content: "AI Insights — Clario" },
+      { property: "og:title", content: "AI Insights — MyClario" },
       {
         property: "og:description",
         content: "Understand patterns in your income, expenses, and monthly budgets.",
@@ -98,7 +98,7 @@ function InsightsPage() {
                 <Skeleton className="mt-2 h-4 w-64" />
               ) : (
                 <p className="mt-1 text-sm font-medium">
-                  {tip.data?.tip ?? "Tap refresh for a quick, personalized nudge from Clario."}
+                  {tip.data?.tip ?? "Tap refresh for a quick, personalized nudge from MyClario."}
                 </p>
               )}
             </div>

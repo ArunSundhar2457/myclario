@@ -32,9 +32,9 @@ import { useLanguage } from "@/components/language-provider";
 export const Route = createFileRoute("/_authenticated/budgets")({
   head: () => ({
     meta: [
-      { title: "Budgets — Clario" },
+      { title: "Budgets — MyClario" },
       { name: "description", content: "Set monthly limits and stay on track." },
-      { property: "og:title", content: "Budgets — Clario" },
+      { property: "og:title", content: "Budgets — MyClario" },
       {
         property: "og:description",
         content: "Plan monthly spending limits and see how your expenses compare.",

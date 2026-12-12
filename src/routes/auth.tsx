@@ -11,12 +11,12 @@ import { Check, Circle, Eye, EyeOff, Loader2 } from "lucide-react";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Sign in — Clario" },
-      { name: "description", content: "Sign in or create your Clario account." },
-      { property: "og:title", content: "Sign in — Clario" },
+      { title: "Sign in — MyClario" },
+      { name: "description", content: "Sign in or create your MyClario account." },
+      { property: "og:title", content: "Sign in — MyClario" },
       {
         property: "og:description",
-        content: "Sign in or create an account to manage your money and plans with Clario.",
+        content: "Sign in or create an account to manage your money and plans with MyClario.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -45,7 +45,7 @@ function AuthPage() {
           <ClarioMark className="h-10 w-10" />
           <div>
             <p className="font-display text-2xl font-semibold leading-none tracking-tight text-foreground">
-              Clario
+              MyClario
             </p>
             <p className="mt-1 text-[11px] tracking-wide text-muted-foreground">
               Your money. Your day. Sorted.
@@ -87,7 +87,7 @@ function AuthPage() {
 
               {mode !== "forgot" && (
                 <p className="text-center text-xs text-muted-foreground">
-                  By continuing, you agree to Clario's{" "}
+                  By continuing, you agree to MyClario's{" "}
                   <a
                     href="/terms"
                     className="text-primary underline underline-offset-4 hover:opacity-80"
@@ -111,7 +111,7 @@ function AuthPage() {
 
       {/* RIGHT PANEL */}
       <aside className="relative hidden w-1/2 overflow-hidden md:block">
-        {/* Animated gradient base — deep navy lit by Clario violet */}
+        {/* Animated gradient base — deep navy lit by MyClario violet */}
         <div
           className="absolute inset-0 animate-gradient-shift"
           style={{

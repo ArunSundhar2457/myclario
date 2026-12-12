@@ -81,22 +81,22 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "Clario — Your money. Your day. Sorted." },
+      { title: "MyClario — Your money. Your day. Sorted." },
       {
         name: "description",
         content:
-          "Clario is a calm, AI-powered personal finance and daily planning app. Track income, expenses, budgets, and tasks in one place.",
+          "MyClario is a calm, AI-powered personal finance and daily planning app. Track income, expenses, budgets, and tasks in one place.",
       },
-      { name: "author", content: "Clario" },
+      { name: "author", content: "MyClario" },
       { name: "theme-color", content: "#8B7CF6" },
-      { property: "og:title", content: "Clario — Your money. Your day. Sorted." },
+      { property: "og:title", content: "MyClario — Your money. Your day. Sorted." },
       {
         property: "og:description",
         content: "AI-powered personal finance and daily planning, in one calm app.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "twitter:title", content: "Clario — Your money. Your day. Sorted." },
+      { name: "twitter:title", content: "MyClario — Your money. Your day. Sorted." },
       {
         name: "description",
         content:

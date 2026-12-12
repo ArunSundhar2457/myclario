@@ -27,9 +27,9 @@ export const de: Record<string, string> = {
     "Dein Konto und alle Daten werden endgültig gelöscht. Das kann nicht rückgängig gemacht werden.",
   "settings.needHelp": "Brauchst du Hilfe?",
   "settings.saved": "Gespeichert",
-  "settings.languageToast": "Sprache geändert — lade neu, um Clario auf {language} zu sehen.",
+  "settings.languageToast": "Sprache geändert — lade neu, um MyClario auf {language} zu sehen.",
   "settings.refresh": "Neu laden",
-  "settings.versionLine": "Clario v{version} · Aktualisiert {date}",
+  "settings.versionLine": "MyClario v{version} · Aktualisiert {date}",
 
   // Dashboard
   "dashboard.greeting": "Schön, dich zu sehen.",
@@ -162,12 +162,12 @@ export const de: Record<string, string> = {
 
   // Einblicke
   "insights.title": "KI-Einblicke",
-  "insights.subtitle": "Clario liest deinen Monat und sagt dir, was wirklich zählt.",
+  "insights.subtitle": "MyClario liest deinen Monat und sagt dir, was wirklich zählt.",
   "insights.quickTip": "Kurzer Tipp",
   "insights.refresh": "Aktualisieren",
   "insights.generateTitle": "Einblicke erstellen",
   "insights.generateHint":
-    "Clario analysiert Einnahmen, Ausgaben und Budgets des gewählten Monats und gibt dir eine ruhige Einschätzung.",
+    "MyClario analysiert Einnahmen, Ausgaben und Budgets des gewählten Monats und gibt dir eine ruhige Einschätzung.",
   "insights.generate": "Einblicke erstellen",
 
   // Allgemein

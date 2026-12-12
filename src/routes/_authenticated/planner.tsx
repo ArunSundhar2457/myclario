@@ -35,12 +35,12 @@ type Priority = "low" | "medium" | "high";
 export const Route = createFileRoute("/_authenticated/planner")({
   head: () => ({
     meta: [
-      { title: "Planner — Clario" },
+      { title: "Planner — MyClario" },
       { name: "description", content: "Plan your day, one task at a time." },
-      { property: "og:title", content: "Planner — Clario" },
+      { property: "og:title", content: "Planner — MyClario" },
       {
         property: "og:description",
-        content: "Keep daily plans and personal priorities together in Clario.",
+        content: "Keep daily plans and personal priorities together in MyClario.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

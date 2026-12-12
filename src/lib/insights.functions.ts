@@ -77,7 +77,7 @@ const INSIGHTS_FALLBACKS: Record<
     thisMonth: (income, expenses, net, hasActivity) =>
       hasActivity
         ? `You earned ${income} and spent ${expenses} so far. Net ${net}.`
-        : "No activity yet this month — add a few transactions and Clario will get to work.",
+        : "No activity yet this month — add a few transactions and MyClario will get to work.",
     tips: [
       "Log every expense — even small ones add up over the month.",
       "Set a budget for your top spending category to stay in control.",
@@ -88,7 +88,7 @@ const INSIGHTS_FALLBACKS: Record<
     thisMonth: (income, expenses, net, hasActivity) =>
       hasActivity
         ? `Du hast bisher ${income} verdient und ${expenses} ausgegeben. Dein Saldo beträgt ${net}.`
-        : "Diesen Monat gibt es noch keine Aktivität — füge ein paar Transaktionen hinzu, damit Clario loslegen kann.",
+        : "Diesen Monat gibt es noch keine Aktivität — füge ein paar Transaktionen hinzu, damit MyClario loslegen kann.",
     tips: [
       "Erfasse jede Ausgabe — auch kleine Beträge summieren sich über den Monat.",
       "Setze ein Budget für deine wichtigste Ausgabenkategorie, um den Überblick zu behalten.",
@@ -99,7 +99,7 @@ const INSIGHTS_FALLBACKS: Record<
     thisMonth: (income, expenses, net, hasActivity) =>
       hasActivity
         ? `Has recibido ${income} y gastado ${expenses} hasta ahora. Tu saldo neto es ${net}.`
-        : "Aún no hay actividad este mes — añade algunas transacciones para que Clario pueda empezar.",
+        : "Aún no hay actividad este mes — añade algunas transacciones para que MyClario pueda empezar.",
     tips: [
       "Registra cada gasto — incluso los pequeños se acumulan durante el mes.",
       "Define un presupuesto para tu categoría de mayor gasto para mantener el control.",
@@ -110,7 +110,7 @@ const INSIGHTS_FALLBACKS: Record<
     thisMonth: (income, expenses, net, hasActivity) =>
       hasActivity
         ? `Tu as gagné ${income} et dépensé ${expenses} jusqu’à présent. Ton solde net est de ${net}.`
-        : "Aucune activité ce mois-ci — ajoute quelques transactions pour que Clario puisse commencer.",
+        : "Aucune activité ce mois-ci — ajoute quelques transactions pour que MyClario puisse commencer.",
     tips: [
       "Enregistre chaque dépense — même les petites sommes s’additionnent au fil du mois.",
       "Fixe un budget pour ta catégorie de dépenses principale afin de garder le contrôle.",
@@ -230,7 +230,7 @@ export const generateInsights = createServerFn({ method: "POST" })
       spent: conv(b.spent),
     }));
 
-    const prompt = `You are Clario, a calm and encouraging personal finance coach.
+    const prompt = `You are MyClario, a calm and encouraging personal finance coach.
 Write every human-readable string in ${LANGUAGE_NAME[data.language]}; keep the JSON keys, the "status" values and the category names exactly as given.
 Return ONLY compact JSON with this exact shape:
 {"thisMonth": string, "whereMoneyWent": [{"category": string, "pct": number, "note": string}], "budgetHealth": [{"category": string, "status": "on_track"|"warning"|"over", "note": string}], "tips": [string, string, string]}
@@ -277,7 +277,7 @@ export const quickTip = createServerFn({ method: "POST" })
     const usage = await consumeAiUsage(context.supabase, "insights", 0);
     if (!usage.allowed) return fallback;
     const text = await callGeminiJson(
-      `You are Clario, a calm finance + planning coach. Write the tip in ${LANGUAGE_NAME[data.language]}. Return ONLY JSON: {"tip": string} where tip is 1-2 encouraging sentences (<= 28 words) with one concrete action. No markdown.`,
+      `You are MyClario, a calm finance + planning coach. Write the tip in ${LANGUAGE_NAME[data.language]}. Return ONLY JSON: {"tip": string} where tip is 1-2 encouraging sentences (<= 28 words) with one concrete action. No markdown.`,
     );
     if (!text) return fallback;
     try {

@@ -3,10 +3,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 export const Route = createFileRoute("/terms")({
   head: () => ({
     meta: [
-      { title: "Terms of Service — Clario" },
-      { name: "description", content: "The terms that apply when you use Clario." },
-      { property: "og:title", content: "Terms of Service — Clario" },
-      { property: "og:description", content: "Terms of use for Clario." },
+      { title: "Terms of Service — MyClario" },
+      { name: "description", content: "The terms that apply when you use MyClario." },
+      { property: "og:title", content: "Terms of Service — MyClario" },
+      { property: "og:description", content: "Terms of use for MyClario." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -39,14 +39,14 @@ function TermsPage() {
 
         <Section title="1. Acceptance of Terms">
           <p>
-            By using Clario, you agree to these terms. If you do not agree, please do not use the
+            By using MyClario, you agree to these terms. If you do not agree, please do not use the
             app.
           </p>
         </Section>
 
-        <Section title="2. What Clario Is">
+        <Section title="2. What MyClario Is">
           <p>
-            Clario is a personal finance tracking and daily planning tool. It is provided for
+            MyClario is a personal finance tracking and daily planning tool. It is provided for
             personal use only. It is not a financial advisor. Any AI insights are informational only
             — not financial advice.
           </p>
@@ -56,7 +56,7 @@ function TermsPage() {
           <ul className="list-disc space-y-1 pl-5">
             <li>You are responsible for keeping your account secure</li>
             <li>You must provide accurate information</li>
-            <li>You must be 13 or older to use Clario</li>
+            <li>You must be 13 or older to use MyClario</li>
             <li>One account per person</li>
           </ul>
         </Section>
@@ -72,7 +72,7 @@ function TermsPage() {
         <Section title="5. Acceptable Use">
           <p>You agree not to:</p>
           <ul className="list-disc space-y-1 pl-5">
-            <li>Use Clario for illegal purposes</li>
+            <li>Use MyClario for illegal purposes</li>
             <li>Attempt to access other users' data</li>
             <li>Reverse engineer or copy the application</li>
             <li>Use automated scripts to access the service</li>
@@ -81,7 +81,7 @@ function TermsPage() {
 
         <Section title="6. AI Insights Disclaimer">
           <p>
-            AI-generated insights are for informational purposes only. Clario is not a licensed
+            AI-generated insights are for informational purposes only. MyClario is not a licensed
             financial advisor. Always consult a professional for financial decisions.
           </p>
         </Section>
@@ -96,7 +96,7 @@ function TermsPage() {
 
         <Section title="8. Limitation of Liability">
           <p>
-            Clario is provided "as is" without warranties. We are not liable for any financial
+            MyClario is provided "as is" without warranties. We are not liable for any financial
             decisions made based on app data or AI insights.
           </p>
         </Section>
@@ -110,7 +110,7 @@ function TermsPage() {
 
         <Section title="10. Changes to Terms">
           <p>
-            We may update these terms. Continued use of Clario after changes means you accept the
+            We may update these terms. Continued use of MyClario after changes means you accept the
             new terms.
           </p>
         </Section>

@@ -1,6 +1,6 @@
 {
-  "name": "Clario",
-  "short_name": "Clario",
+  "name": "MyClario",
+  "short_name": "MyClario",
   "description": "Your money. Your day. Sorted.",
   "start_url": "/",
   "scope": "/",

@@ -40,7 +40,7 @@ export function LhanaAvatar({
     >
       <img
         src={LHANA_POSES[pose]}
-        alt="Lhana, your Clario money guide"
+        alt="Lhana, your MyClario money guide"
         loading="lazy"
         width={768}
         height={768}

@@ -77,7 +77,7 @@ function LhanaStage({ progress }: { progress: MotionValue<number> }) {
             />
             <img
               src={lhanaImage}
-              alt="Lhana, Clario's AI money guide"
+              alt="Lhana, MyClario's AI money guide"
               width={128}
               height={128}
               loading="lazy"
@@ -197,7 +197,7 @@ function LhanaStage({ progress }: { progress: MotionValue<number> }) {
             </AnimatePresence>
           </div>
           <p className="mt-4 text-[11px] leading-5 text-navy-foreground/45">
-            Figures in Lhana's cards are calculated by Clario, not the AI.
+            Figures in Lhana's cards are calculated by MyClario, not the AI.
           </p>
         </div>
       </div>

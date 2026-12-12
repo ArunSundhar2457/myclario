@@ -28,9 +28,9 @@ export const en: Record<string, string> = {
     "This will permanently delete your account and all data. This cannot be undone.",
   "settings.needHelp": "Need help?",
   "settings.saved": "Saved",
-  "settings.languageToast": "Language updated — refresh to see Clario in {language}.",
+  "settings.languageToast": "Language updated — refresh to see MyClario in {language}.",
   "settings.refresh": "Refresh",
-  "settings.versionLine": "Clario v{version} · Updated {date}",
+  "settings.versionLine": "MyClario v{version} · Updated {date}",
 
   // Dashboard
   "dashboard.greeting": "Good to see you.",
@@ -157,12 +157,12 @@ export const en: Record<string, string> = {
 
   // Insights
   "insights.title": "AI Insights",
-  "insights.subtitle": "Let Clario read your month and tell you what matters most.",
+  "insights.subtitle": "Let MyClario read your month and tell you what matters most.",
   "insights.quickTip": "Quick tip",
   "insights.refresh": "Refresh",
   "insights.generateTitle": "Generate your insights",
   "insights.generateHint":
-    "Clario will analyze the selected month's income, spending, and budgets, then hand back a calm read of where you stand.",
+    "MyClario will analyze the selected month's income, spending, and budgets, then hand back a calm read of where you stand.",
   "insights.generate": "Generate insights",
 
   // Common

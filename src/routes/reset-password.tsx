@@ -11,15 +11,15 @@ export const Route = createFileRoute("/reset-password")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Reset password — Clario" },
+      { title: "Reset password — MyClario" },
       {
         name: "description",
-        content: "Choose a new password to restore access to your Clario account.",
+        content: "Choose a new password to restore access to your MyClario account.",
       },
-      { property: "og:title", content: "Reset password — Clario" },
+      { property: "og:title", content: "Reset password — MyClario" },
       {
         property: "og:description",
-        content: "Securely set a new password for your Clario account.",
+        content: "Securely set a new password for your MyClario account.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

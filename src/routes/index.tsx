@@ -7,19 +7,19 @@ export const Route = createFileRoute("/")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Clario — Your money. Your day. Sorted." },
+      { title: "MyClario — Your money. Your day. Sorted." },
       {
         name: "description",
         content: "The AI-powered app that connects your finances and daily planning in one place.",
       },
-      { property: "og:title", content: "Clario — Your money. Your day. Sorted." },
+      { property: "og:title", content: "MyClario — Your money. Your day. Sorted." },
       {
         property: "og:description",
         content: "The AI-powered app that connects your finances and daily planning in one place.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "twitter:title", content: "Clario — Your money. Your day. Sorted." },
+      { name: "twitter:title", content: "MyClario — Your money. Your day. Sorted." },
       {
         name: "twitter:description",
         content: "The AI-powered app that connects your finances and daily planning in one place.",
