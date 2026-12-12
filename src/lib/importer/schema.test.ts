@@ -27,6 +27,24 @@ describe("bulk statement import validation", () => {
     );
   });
 
+  it("rejects an oversized import before inspecting any row", () => {
+    let rowsRead = 0;
+    const row = {
+      ...transaction,
+      get clientId() {
+        rowsRead += 1;
+        return transaction.clientId;
+      },
+    };
+    const transactions = Array.from({ length: MAX_IMPORT_BATCH_SIZE + 1 }, () => row);
+
+    const result = bulkImportSchema.safeParse({ transactions });
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({ code: "too_big", path: ["transactions"] }),
+    ]);
+    expect(rowsRead).toBe(0);
+  });
+
   it("rejects batches larger than 500 transactions", () => {
     const transactions = Array.from({ length: MAX_IMPORT_BATCH_SIZE + 1 }, () => ({
       ...transaction,
